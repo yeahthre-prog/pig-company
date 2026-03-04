@@ -1,0 +1,3214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐷 돼지꿀꿀회사</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --pink: #ff6b9d;
+  --pink-light: #ffb3d1;
+  --pink-dark: #e0457a;
+  --cream: #fff5f8;
+  --brown: #5c2a3a;
+  --teal: #2ec4b6;
+  --teal-light: #cbf3f0;
+  --sidebar-w: 220px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Nanum Gothic',sans-serif; background:#f7f8fc; color:#333; overflow-x:hidden; }
+
+/* ===== LOGIN SCREEN ===== */
+#loginScreen {
+  position:fixed; inset:0; z-index:9999;
+  background: linear-gradient(160deg, #ffe0ed 0%, #fff5f8 40%, #f0f4ff 100%);
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+}
+.login-card {
+  background:white; border-radius:28px; padding:48px 40px 40px;
+  box-shadow:0 20px 60px rgba(255,107,157,0.25);
+  border:3px solid var(--pink-light);
+  width:100%; max-width:400px; text-align:center;
+  animation: loginFadeIn .5s ease;
+}
+@keyframes loginFadeIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+.login-pig { font-size:3.5rem; display:inline-block; animation:float 3s ease-in-out infinite; margin-bottom:10px; }
+.login-title { font-family:'Jua',sans-serif; font-size:1.7rem; color:var(--pink-dark); margin-bottom:4px; }
+.login-sub { font-size:.85rem; color:#a0506a; margin-bottom:32px; }
+
+.login-accounts { display:flex; gap:10px; margin-bottom:28px; }
+.login-acc-btn {
+  flex:1; padding:12px 8px; border-radius:14px; border:2px solid var(--pink-light);
+  background:var(--cream); cursor:pointer; transition:all .2s; text-align:center;
+}
+.login-acc-btn:hover, .login-acc-btn.selected { border-color:var(--pink); background:#fff0f7; box-shadow:0 4px 14px rgba(255,107,157,.2); }
+.login-acc-emoji { font-size:1.8rem; display:block; margin-bottom:4px; }
+.login-acc-name { font-family:'Jua',sans-serif; font-size:.9rem; color:var(--brown); display:block; }
+.login-acc-role { font-size:.72rem; color:#a0506a; display:block; }
+
+.login-fields { display:flex; flex-direction:column; gap:12px; margin-bottom:20px; }
+.login-field-wrap { position:relative; }
+.login-field-wrap label { display:block; text-align:left; font-size:.78rem; font-weight:700; color:#a0506a; margin-bottom:5px; }
+.login-field-wrap input {
+  width:100%; padding:12px 16px; border:2px solid var(--pink-light); border-radius:12px;
+  font-family:'Nanum Gothic',sans-serif; font-size:.95rem; color:var(--brown); outline:none; transition:border-color .2s;
+}
+.login-field-wrap input:focus { border-color:var(--pink); }
+.login-error { color:#e74c3c; font-size:.8rem; margin-top:-6px; margin-bottom:4px; display:none; text-align:left; }
+.login-error.show { display:block; animation: shake .3s ease; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+.login-btn {
+  width:100%; font-family:'Jua',sans-serif; font-size:1rem; padding:14px;
+  background:linear-gradient(135deg, var(--pink), var(--pink-dark)); color:white;
+  border:none; border-radius:14px; cursor:pointer; transition:all .2s;
+  box-shadow:0 6px 20px rgba(255,107,157,.35);
+}
+.login-btn:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(255,107,157,.45); }
+.login-hint { font-size:.75rem; color:#ccc; margin-top:14px; line-height:1.6; }
+
+/* Header user badge */
+.header-user-badge {
+  display:none; align-items:center; gap:6px; margin-left:auto;
+  background:rgba(255,255,255,.2); border-radius:50px; padding:5px 12px 5px 8px;
+  cursor:pointer; transition:background .2s; flex-shrink:0;
+}
+.header-user-badge:hover { background:rgba(255,255,255,.35); }
+.hub-emoji { font-size:1.1rem; }
+.hub-name { font-family:'Jua',sans-serif; font-size:.82rem; color:white; }
+.hub-logout { font-size:.7rem; color:rgba(255,255,255,.75); margin-left:2px; white-space:nowrap; }
+
+#appContent { display:none; }
+
+/* ===== GLOBAL HEADER ===== */
+.top-header {
+  background: linear-gradient(135deg, #ff6b9d 0%, #ff8fab 50%, #ffb3d1 100%);
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  position: sticky; top:0; z-index:200;
+  box-shadow: 0 4px 20px rgba(255,107,157,0.4);
+}
+.logo {
+  font-family:'Jua',sans-serif; font-size:1.5rem; color:white;
+  text-shadow:2px 2px 4px rgba(0,0,0,0.2);
+  display:flex; align-items:center; gap:8px;
+  animation: wiggle 2.5s infinite;
+}
+@keyframes wiggle { 0%,100%{transform:rotate(-2deg)} 50%{transform:rotate(2deg)} }
+
+/* ===== PAGE SECTIONS ===== */
+.page-section { max-width:1000px; margin:0 auto; padding:50px 32px; }
+.section-title {
+  font-family:'Jua',sans-serif; font-size:1.9rem; color:var(--pink-dark);
+  text-align:center; margin-bottom:32px;
+}
+
+/* HERO */
+.hero {
+  background: linear-gradient(160deg, #ffe0ed 0%, #fff5f8 60%);
+  padding:65px 32px 55px; text-align:center; position:relative; overflow:hidden;
+}
+.hero::before {
+  content:'🐷🐷🐷🐷🐷🐷🐷🐷🐷🐷';
+  position:absolute; top:-10px; left:0; right:0;
+  font-size:3rem; opacity:.06; letter-spacing:20px; transform:rotate(-5deg);
+}
+.pig-float { font-size:4rem; display:inline-block; animation:float 3s ease-in-out infinite; margin-bottom:14px; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16px)} }
+.hero h1 { font-family:'Jua',sans-serif; font-size:2.8rem; color:var(--pink-dark); text-shadow:2px 2px 0 var(--pink-light); animation:bounceIn .8s ease; }
+@keyframes bounceIn { 0%{transform:scale(.5);opacity:0} 70%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
+.hero .sub { margin-top:10px; font-size:1.05rem; color:#a0506a; font-weight:700; }
+
+/* ===== SCHEDULE / CALENDAR ===== */
+.sch-layout {
+  display: grid; grid-template-columns: 1fr 360px; gap: 28px;
+  max-width: 1000px; margin: 0 auto; align-items: start;
+}
+@media(max-width:800px){ .sch-layout { grid-template-columns:1fr; } }
+
+/* ---- Calendar ---- */
+.cal-wrap {
+  background: white; border-radius: 22px;
+  box-shadow: 0 6px 28px rgba(255,107,157,.13); border: 2.5px solid var(--pink-light);
+  overflow: hidden;
+}
+.cal-header {
+  background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+  padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;
+}
+.cal-header-title { font-family:'Jua',sans-serif; font-size:1.1rem; color:white; }
+.cal-nav-btn {
+  background: rgba(255,255,255,.25); border: none; color: white;
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  font-size: 1rem; transition: background .2s; display:flex; align-items:center; justify-content:center;
+}
+.cal-nav-btn:hover { background: rgba(255,255,255,.45); }
+
+.cal-grid { padding: 14px 16px 18px; }
+.cal-dow {
+  display: grid; grid-template-columns: repeat(7,1fr);
+  margin-bottom: 6px;
+}
+.cal-dow-cell {
+  text-align: center; font-family:'Jua',sans-serif; font-size:.72rem;
+  color: #bbb; padding: 4px 0;
+}
+.cal-dow-cell:first-child { color:#e74c3c; }
+.cal-dow-cell:last-child  { color:#3498db; }
+
+.cal-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+.cal-day {
+  aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction:column;
+  align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s; position: relative; font-size: .82rem;
+  font-family:'Jua',sans-serif; color: var(--brown);
+}
+.cal-day:hover { background: var(--cream); }
+.cal-day.other-month { color: #ddd; }
+.cal-day.today { background: var(--pink); color: white; font-weight:700; }
+.cal-day.today:hover { background: var(--pink-dark); }
+.cal-day.selected { background: var(--pink-light); color: var(--brown); }
+.cal-day.selected.today { background: var(--pink); color:white; }
+.cal-day.has-event::after {
+  content:''; position:absolute; bottom:3px; left:50%; transform:translateX(-50%);
+  width:5px; height:5px; border-radius:50%; background: var(--pink);
+}
+.cal-day.today.has-event::after { background: white; }
+.cal-day.sunday { color:#e74c3c; }
+.cal-day.saturday { color:#3498db; }
+.cal-day.sunday.today, .cal-day.saturday.today { color:white; }
+
+/* add event form below calendar */
+.cal-add-form {
+  border-top: 1.5px solid var(--pink-light); padding: 14px 16px;
+  display: flex; flex-direction:column; gap: 8px;
+}
+.cal-add-title {
+  font-family:'Jua',sans-serif; font-size:.82rem; color:var(--brown);
+  margin-bottom:2px;
+}
+.cal-date-display {
+  font-size:.78rem; color:var(--pink-dark); font-weight:700; margin-bottom:4px;
+}
+.cal-add-row { display:flex; gap:8px; }
+.cal-input {
+  flex:1; font-family:'Nanum Gothic',sans-serif; font-size:.85rem;
+  padding:9px 12px; border:2px solid var(--pink-light); border-radius:10px;
+  color:var(--brown); outline:none; transition:border-color .2s;
+}
+.cal-input:focus { border-color:var(--pink); }
+.cal-add-btn {
+  font-family:'Jua',sans-serif; font-size:.82rem; padding:9px 16px;
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark)); color:white;
+  border:none; border-radius:10px; cursor:pointer; white-space:nowrap; transition:all .2s;
+}
+.cal-add-btn:hover { transform:scale(1.04); }
+.cal-important-row {
+  display:flex; align-items:center; gap:8px;
+}
+.cal-important-check {
+  width:16px; height:16px; accent-color:var(--pink); cursor:pointer;
+}
+.cal-important-label {
+  font-size:.78rem; color:#a0506a; cursor:pointer; font-weight:700;
+}
+
+/* ---- Event list (right panel) ---- */
+.sch-panel {
+  background:white; border-radius:22px;
+  box-shadow:0 6px 28px rgba(255,107,157,.13); border:2.5px solid var(--pink-light);
+  overflow:hidden;
+}
+.sch-panel-header {
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark));
+  padding:16px 20px; display:flex; align-items:center; justify-content:space-between;
+}
+.sch-panel-title { font-family:'Jua',sans-serif; font-size:1rem; color:white; }
+.sch-tab-row {
+  display:flex; border-bottom:2px solid var(--pink-light);
+}
+.sch-tab {
+  flex:1; padding:10px; text-align:center; font-family:'Jua',sans-serif;
+  font-size:.82rem; color:#aaa; cursor:pointer; border:none; background:white;
+  border-bottom:3px solid transparent; transition:all .2s;
+}
+.sch-tab.active { color:var(--pink-dark); border-bottom-color:var(--pink); }
+.sch-event-list { padding:12px 16px; min-height:180px; max-height:420px; overflow-y:auto; }
+.sch-event-item {
+  display:flex; align-items:flex-start; gap:10px; padding:12px 0;
+  border-bottom:1px dashed var(--pink-light);
+}
+.sch-event-item:last-child { border-bottom:none; }
+.sch-star {
+  font-size:1rem; flex-shrink:0; cursor:pointer; transition:transform .15s;
+  line-height:1; padding-top:2px;
+}
+.sch-star:hover { transform:scale(1.3); }
+.sch-event-info { flex:1; min-width:0; }
+.sch-event-title {
+  font-weight:800; font-size:.9rem; color:var(--brown);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.sch-event-title.important { color:var(--pink-dark); }
+.sch-event-date {
+  font-family:'Jua',sans-serif; font-size:.72rem; color:#a0506a; margin-top:2px;
+}
+.sch-event-del {
+  background:none; border:none; color:#ddd; cursor:pointer; font-size:.9rem;
+  transition:color .2s; flex-shrink:0; padding-top:2px;
+}
+.sch-event-del:hover { color:#e74c3c; }
+.sch-empty {
+  text-align:center; padding:30px 10px; color:#ccc;
+  font-family:'Jua',sans-serif; font-size:.9rem;
+}
+
+/* ---- Featured strip above section ---- */
+.sch-featured-strip {
+  background:linear-gradient(90deg,#fff8e1,#fffde7);
+  border-left:4px solid #f39c12; border-radius:0 10px 10px 0;
+  padding:10px 16px; margin-bottom:16px;
+  display:flex; flex-direction:column; gap:6px;
+}
+.sch-featured-empty { font-size:.82rem; color:#ccc; font-style:italic; }
+.sch-feat-item {
+  display:flex; align-items:center; gap:8px; font-size:.85rem;
+}
+.sch-feat-date {
+  font-family:'Jua',sans-serif; font-size:.75rem; color:white;
+  background:linear-gradient(135deg,#f39c12,#e67e22);
+  padding:2px 8px; border-radius:6px; white-space:nowrap; flex-shrink:0;
+}
+.sch-feat-title { font-weight:800; color:var(--brown); }
+
+/* TEAM */
+.team-cards { display:flex; gap:24px; justify-content:center; flex-wrap:wrap; }
+.team-card {
+  background:white; border-radius:22px; padding:32px 26px; text-align:center; width:260px;
+  box-shadow:0 8px 28px rgba(255,107,157,0.16); border:3px solid var(--pink-light);
+  transition:transform .3s,box-shadow .3s; position:relative; overflow:hidden;
+}
+.team-card:hover { transform:translateY(-7px); box-shadow:0 14px 36px rgba(255,107,157,.28); }
+.team-card::before { content:''; position:absolute; top:0;left:0;right:0; height:5px; background:linear-gradient(90deg,var(--pink),var(--pink-light)); }
+.avatar { font-size:3.5rem; margin-bottom:10px; display:block; }
+.role { font-family:'Jua',sans-serif; font-size:.95rem; color:var(--pink); background:var(--cream); padding:3px 12px; border-radius:20px; display:inline-block; margin-bottom:7px; }
+.name { font-size:1.25rem; font-weight:800; color:var(--brown); margin-bottom:9px; }
+.member-desc { color:#a0506a; font-size:.85rem; line-height:1.7; }
+.member-desc strong { color:var(--pink-dark); }
+
+/* ===== ATTENDANCE — full panel ===== */
+.att-bg { background:linear-gradient(135deg,#f0f4ff,#f7f8fc); padding:10px 0; }
+
+.att-layout {
+  display:flex; gap:0; max-width:1100px; margin:0 auto;
+  background:white; border-radius:24px; overflow:hidden;
+  box-shadow:0 8px 40px rgba(0,0,0,0.1); border:1px solid #e8eaf0;
+  min-height:600px;
+}
+
+/* --- SIDEBAR --- */
+.att-sidebar {
+  width:var(--sidebar-w); background:#fff; border-right:1px solid #eee;
+  display:flex; flex-direction:column; flex-shrink:0;
+}
+.sidebar-header {
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark));
+  padding:18px 16px; color:white;
+}
+.sidebar-header .sh-title { font-family:'Jua',sans-serif; font-size:1rem; margin-bottom:2px; }
+.sidebar-header .sh-date { font-size:.75rem; opacity:.85; }
+.sidebar-header .sh-badge {
+  display:inline-block; background:rgba(255,255,255,.25);
+  border-radius:20px; padding:2px 10px; font-size:.72rem; margin-top:6px;
+}
+
+.sidebar-person {
+  padding:14px 16px; border-bottom:1px solid #f0f0f0; cursor:pointer;
+  transition:background .2s; display:flex; align-items:center; gap:10px;
+}
+.sidebar-person:hover { background:#fff5f8; }
+.sidebar-person.active { background:#fff0f5; border-right:3px solid var(--pink); }
+.sp-avatar { font-size:1.6rem; }
+.sp-info .sp-name { font-family:'Jua',sans-serif; font-size:.9rem; color:var(--brown); }
+.sp-info .sp-role { font-size:.72rem; color:#a0506a; }
+.sp-dot { width:8px; height:8px; border-radius:50%; background:#ddd; margin-left:auto; }
+.sp-dot.on { background:#2ecc71; box-shadow:0 0 6px rgba(46,204,113,.6); }
+
+.sidebar-times { padding:14px 16px; border-bottom:1px solid #f0f0f0; }
+.st-label { font-size:.72rem; color:#a0506a; font-weight:700; margin-bottom:6px; }
+.st-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.st-key { font-size:.75rem; color:#999; }
+.st-val { font-family:'Jua',sans-serif; font-size:.85rem; color:var(--brown); }
+.st-val.live { color:var(--teal); }
+.st-val.dash { color:#ccc; }
+
+.sidebar-btns { padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+.sb-btn {
+  font-family:'Jua',sans-serif; font-size:.88rem; padding:10px;
+  border:none; border-radius:12px; cursor:pointer; transition:all .2s; font-weight:700;
+}
+.sb-btn.checkin { background:linear-gradient(135deg,var(--pink),var(--pink-dark)); color:white; }
+.sb-btn.checkout { background:linear-gradient(135deg,var(--pink),var(--pink-dark)); color:white; }
+.sb-btn:hover { transform:scale(1.03); }
+.sb-btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+
+/* --- MAIN PANEL --- */
+.att-main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+/* Top bar */
+.att-topbar {
+  padding:16px 24px; border-bottom:1px solid #eee;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+}
+.att-topbar-title { font-family:'Jua',sans-serif; font-size:1.15rem; color:var(--brown); }
+.week-nav { display:flex; align-items:center; gap:8px; }
+.week-nav-btn {
+  width:28px; height:28px; border-radius:50%; border:1px solid #ddd;
+  background:white; cursor:pointer; font-size:.85rem; display:flex; align-items:center; justify-content:center;
+  transition:all .2s;
+}
+.week-nav-btn:hover { background:var(--pink-light); border-color:var(--pink); }
+.week-range { font-size:.85rem; font-weight:700; color:var(--brown); }
+.today-btn {
+  font-size:.78rem; padding:4px 12px; border-radius:20px;
+  border:1px solid var(--pink-light); background:white; color:var(--pink-dark); cursor:pointer;
+  font-family:'Jua',sans-serif; transition:all .2s;
+}
+.today-btn:hover { background:var(--pink-light); }
+
+/* Stats bar */
+.att-stats-bar {
+  padding:14px 24px; border-bottom:1px solid #eee;
+  background:linear-gradient(90deg,#fff,#fff9fc);
+  display:flex; gap:24px; flex-wrap:wrap;
+}
+.stat-item { display:flex; flex-direction:column; gap:2px; }
+.stat-label { font-size:.72rem; color:#aaa; font-weight:700; }
+.stat-value { font-family:'Jua',sans-serif; font-size:1rem; color:var(--brown); }
+.stat-value.accent { color:var(--pink-dark); font-size:1.1rem; }
+.stat-value.teal { color:var(--teal); }
+
+/* Progress row */
+.att-progress-row { padding:10px 24px 14px; border-bottom:1px solid #eee; }
+.prog-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.prog-label { font-size:.78rem; color:#aaa; font-weight:700; }
+.prog-nums { font-size:.78rem; color:var(--brown); font-weight:700; }
+.prog-bg { height:8px; background:#f0f0f0; border-radius:20px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:20px; background:linear-gradient(90deg,var(--teal),#44d9c5); transition:width .7s ease; }
+
+/* Week calendar */
+.week-cal { padding:16px 24px; border-bottom:1px solid #eee; flex-shrink:0; }
+.week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+.day-col { display:flex; flex-direction:column; gap:4px; }
+.day-header {
+  text-align:center; padding:5px 4px;
+  font-size:.75rem; font-weight:700; color:#999; border-radius:8px;
+}
+.day-header.today { background:var(--pink); color:white; border-radius:8px; }
+.day-header.today .day-num { color:white; }
+.day-num { display:block; font-family:'Jua',sans-serif; font-size:.9rem; color:var(--brown); }
+.day-card {
+  background:#f7f8fc; border-radius:10px; padding:7px 6px; min-height:64px;
+  font-size:.72rem; border:1.5px solid transparent; position:relative; cursor:pointer;
+  transition:border-color .2s;
+}
+.day-card:hover { border-color:var(--pink-light); }
+.day-card.has-data { background:#f0fff8; border-color:#b2f0e0; }
+.day-card.today-col { border-color:var(--pink-light); background:#fff5f8; }
+.day-card.selected { border-color:var(--teal); box-shadow:0 0 0 2px rgba(46,196,182,.2); }
+.dc-duration { font-family:'Jua',sans-serif; font-size:.78rem; color:var(--teal); font-weight:700; display:block; margin-bottom:3px; }
+.dc-times { font-size:.68rem; color:#888; display:flex; flex-direction:column; gap:1px; }
+.dc-in { color:var(--teal); font-weight:700; }
+.dc-out { color:var(--pink); font-weight:700; }
+.dc-holiday { font-size:.68rem; color:var(--pink); font-weight:700; text-align:center; padding-top:8px; }
+.dc-empty { font-size:.65rem; color:#ccc; text-align:center; padding-top:10px; }
+
+/* Timeline */
+.att-timeline { padding:16px 24px; flex:1; }
+.tl-title { font-family:'Jua',sans-serif; font-size:.88rem; color:var(--brown); margin-bottom:10px; }
+.tl-meta { display:flex; gap:20px; margin-bottom:10px; flex-wrap:wrap; }
+.tl-meta-item { font-size:.78rem; }
+.tl-meta-item span { font-weight:700; }
+.tl-meta-item .tl-in { color:var(--teal); }
+.tl-meta-item .tl-out { color:var(--pink); }
+.tl-meta-item .tl-total { color:var(--pink-dark); }
+
+.tl-hours-row {
+  display:flex; border-bottom:1px solid #f0f0f0; margin-bottom:6px;
+}
+.tl-hour-label {
+  width:36px; text-align:center; font-size:.65rem; color:#bbb; flex-shrink:0;
+  border-right:1px solid #f5f5f5; padding-bottom:4px;
+}
+
+.tl-track-wrap { position:relative; height:40px; background:#f7f8fc; border-radius:8px; overflow:hidden; }
+.tl-segment {
+  position:absolute; top:50%; transform:translateY(-50%);
+  height:22px; border-radius:6px; display:flex; align-items:center;
+  padding:0 8px; font-size:.68rem; color:white; font-weight:700; white-space:nowrap; overflow:hidden;
+  transition: all .4s ease;
+}
+.tl-seg-work { background:linear-gradient(90deg,var(--teal),#44d9c5); }
+.tl-seg-break { background:linear-gradient(90deg,#fdcb6e,#f9ca24); color:#5d4e08; }
+.tl-seg-overtime { background:linear-gradient(90deg,#fd79a8,var(--pink-dark)); }
+.tl-now-line {
+  position:absolute; top:0; bottom:0; width:2px; background:var(--pink);
+  z-index:5; transition: left .4s ease;
+}
+.tl-now-line::before {
+  content:''; position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:8px; height:8px; border-radius:50%; background:var(--pink);
+}
+
+/* Legend */
+.tl-legend { display:flex; gap:14px; margin-top:8px; flex-wrap:wrap; }
+.tl-legend-item { display:flex; align-items:center; gap:5px; font-size:.7rem; color:#888; }
+.tl-legend-dot { width:10px; height:10px; border-radius:3px; }
+
+/* Log table */
+.att-log-table { padding:12px 24px 20px; }
+.log-table-title { font-family:'Jua',sans-serif; font-size:.88rem; color:var(--brown); margin-bottom:8px; }
+.log-table { width:100%; border-collapse:collapse; font-size:.78rem; }
+.log-table th { text-align:left; padding:6px 10px; color:#aaa; font-weight:700; border-bottom:1px solid #eee; }
+.log-table td { padding:7px 10px; border-bottom:1px solid #f5f5f5; }
+.log-table tr:last-child td { border-bottom:none; }
+.log-tag { display:inline-block; padding:2px 8px; border-radius:20px; font-size:.7rem; font-weight:700; }
+.log-tag.in { background:#e0fff4; color:var(--teal); }
+.log-tag.out { background:#ede9ff; color:var(--pink-dark); }
+.log-who-tag { font-size:.7rem; padding:2px 8px; border-radius:20px; }
+.log-who-tag.ceo { background:#fff8dc; color:#b8860b; }
+.log-who-tag.slave { background:#ffe0ed; color:var(--pink-dark); }
+
+/* ===== QUIT ===== */
+.quit-zone {
+  background:linear-gradient(135deg,#fff5f8,#ffe0ed);
+  padding:65px 32px 85px; text-align:center; position:relative;
+  overflow:hidden; min-height:280px;
+  border-top:3px dashed var(--pink-light);
+}
+.quit-zone h2 { font-family:'Jua',sans-serif; font-size:1.9rem; color:var(--brown); margin-bottom:36px; }
+#quitBtn {
+  position:absolute; font-family:'Jua',sans-serif; font-size:1rem; padding:13px 28px;
+  background:linear-gradient(135deg,#ff4757,#ff6b81); color:white; border:none;
+  border-radius:50px; cursor:pointer; box-shadow:0 6px 20px rgba(255,71,87,.4);
+  white-space:nowrap;
+}
+.msg-caught {
+  font-family:'Jua',sans-serif; font-size:1.4rem; color:var(--pink-dark);
+  padding:18px 28px; background:white; border-radius:16px;
+  border:3px solid var(--pink-light); display:none; position:absolute;
+  left:50%; top:55%; transform:translate(-50%,-50%);
+  white-space:nowrap; box-shadow:0 8px 30px rgba(255,107,157,.3); z-index:10;
+}
+
+/* FOOTER */
+footer { background:var(--pink-dark); color:white; text-align:center; padding:26px; font-size:.85rem; }
+footer span { opacity:.7; display:block; margin-top:3px; }
+
+/* RESPONSIVE */
+@media (max-width: 700px) {
+  .att-layout { flex-direction: column; }
+  .att-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #eee; }
+  .sidebar-btns { flex-direction: row; }
+  .sb-btn { flex: 1; }
+}
+
+/* ===== BOARD ===== */
+.board-bg { background: linear-gradient(135deg, #f0f4ff, #f7f8fc); padding: 10px 0 40px; }
+
+.board-wrap {
+  max-width: 860px; margin: 0 auto;
+  background: white; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.1); border: 1px solid #e8eaf0;
+}
+
+/* Board top bar */
+.board-topbar {
+  background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+  padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.board-topbar-title { font-family: 'Jua', sans-serif; font-size: 1.2rem; color: white; display: flex; align-items: center; gap: 8px; }
+.board-write-btn {
+  font-family: 'Jua', sans-serif; font-size: .9rem; padding: 9px 20px;
+  background: white; color: var(--pink-dark); border: none; border-radius: 50px; cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.15); transition: all .2s; font-weight: 700;
+}
+.board-write-btn:hover { transform: scale(1.05); background: var(--cream); }
+
+/* Post list */
+.board-list { list-style: none; }
+.board-list-item {
+  display: flex; align-items: center; gap: 14px; padding: 16px 28px;
+  border-bottom: 1px solid #f5f5f5; cursor: pointer; transition: background .2s;
+}
+.board-list-item:hover { background: #fff5f8; }
+.board-list-item:last-child { border-bottom: none; }
+.board-num {
+  font-family: 'Jua', sans-serif; font-size: .85rem; color: #ccc;
+  min-width: 32px; text-align: center;
+}
+.board-cat {
+  font-size: .72rem; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+  font-weight: 700;
+}
+.board-cat.general { background: #e8f4fd; color: #2980b9; }
+.board-cat.notice  { background: #fdecea; color: #c0392b; }
+.board-cat.food    { background: #fef9e7; color: #d4ac0d; }
+.board-cat.fun     { background: #e8f8f5; color: #1abc9c; }
+.board-item-title {
+  flex: 1; font-size: .95rem; font-weight: 700; color: var(--brown);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.board-item-title .board-new {
+  display: inline-block; background: var(--pink); color: white;
+  font-size: .6rem; padding: 1px 5px; border-radius: 6px; margin-left: 5px; vertical-align: middle;
+}
+.board-item-meta { font-size: .75rem; color: #bbb; white-space: nowrap; }
+.board-item-author { font-size: .75rem; font-weight: 700; color: #a0506a; white-space: nowrap; }
+
+.board-empty {
+  text-align: center; padding: 40px 20px; color: #ccc;
+  font-family: 'Jua', sans-serif; font-size: 1rem;
+}
+
+/* Post detail */
+.board-detail { display: none; }
+.board-detail.active { display: block; }
+.board-list-view { display: block; }
+.board-list-view.hidden { display: none; }
+
+.post-detail-header {
+  padding: 24px 28px 20px; border-bottom: 2px solid #f5f5f5;
+}
+.post-cat-badge {
+  display: inline-block; font-size: .78rem; padding: 4px 12px; border-radius: 20px;
+  font-weight: 700; margin-bottom: 10px;
+}
+.post-detail-title {
+  font-family: 'Jua', sans-serif; font-size: 1.4rem; color: var(--brown); margin-bottom: 12px; line-height: 1.4;
+}
+.post-detail-meta {
+  display: flex; gap: 16px; font-size: .8rem; color: #aaa; flex-wrap: wrap;
+}
+.post-detail-meta strong { color: var(--pink-dark); }
+.post-detail-body {
+  padding: 24px 28px; min-height: 160px; line-height: 1.9; color: #444; font-size: .95rem;
+  border-bottom: 1px solid #f5f5f5; white-space: pre-wrap; word-break: break-word;
+}
+
+/* Comments */
+.post-comments { padding: 20px 28px; }
+.comments-title { font-family: 'Jua', sans-serif; font-size: .95rem; color: var(--brown); margin-bottom: 14px; }
+.comment-item {
+  display: flex; gap: 12px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed #f0f0f0;
+}
+.comment-item:last-of-type { border-bottom: none; }
+.comment-avatar { font-size: 1.4rem; flex-shrink: 0; }
+.comment-body .comment-author { font-size: .8rem; font-weight: 700; color: var(--pink-dark); margin-bottom: 3px; }
+.comment-body .comment-text { font-size: .88rem; color: #555; line-height: 1.6; }
+.comment-body .comment-time { font-size: .7rem; color: #ccc; margin-top: 3px; }
+
+.comment-input-area { display: flex; gap: 10px; margin-top: 14px; }
+.comment-input-area select {
+  font-family: 'Jua', sans-serif; font-size: .82rem; padding: 8px 10px;
+  border: 2px solid var(--pink-light); border-radius: 10px; color: var(--brown);
+  background: white; flex-shrink: 0;
+}
+.comment-input-area input {
+  flex: 1; font-family: 'Nanum Gothic', sans-serif; font-size: .88rem; padding: 10px 14px;
+  border: 2px solid var(--pink-light); border-radius: 10px; color: var(--brown); outline: none;
+  transition: border-color .2s;
+}
+.comment-input-area input:focus { border-color: var(--pink); }
+.comment-submit-btn {
+  font-family: 'Jua', sans-serif; font-size: .85rem; padding: 10px 18px;
+  background: linear-gradient(135deg, var(--pink), var(--pink-dark)); color: white;
+  border: none; border-radius: 10px; cursor: pointer; white-space: nowrap; transition: all .2s;
+}
+.comment-submit-btn:hover { transform: scale(1.05); }
+
+.post-back-btn {
+  font-family: 'Jua', sans-serif; font-size: .85rem; padding: 9px 20px;
+  background: #f7f8fc; color: var(--brown); border: 1.5px solid #ddd;
+  border-radius: 50px; cursor: pointer; transition: all .2s; margin: 20px 28px 0;
+  display: inline-block;
+}
+.post-back-btn:hover { background: var(--pink-light); border-color: var(--pink); }
+
+/* Write form */
+.board-write-form { display: none; padding: 28px; }
+.board-write-form.active { display: block; }
+.write-form-title { font-family: 'Jua', sans-serif; font-size: 1.1rem; color: var(--brown); margin-bottom: 20px; }
+.write-row { margin-bottom: 16px; }
+.write-label { font-size: .8rem; font-weight: 700; color: #a0506a; margin-bottom: 6px; display: block; }
+.write-row select,
+.write-row input[type=text] {
+  width: 100%; font-family: 'Nanum Gothic', sans-serif; font-size: .92rem; padding: 11px 14px;
+  border: 2px solid var(--pink-light); border-radius: 12px; color: var(--brown); outline: none;
+  transition: border-color .2s; background: white;
+}
+.write-row select:focus,
+.write-row input[type=text]:focus { border-color: var(--pink); }
+.write-row textarea {
+  width: 100%; font-family: 'Nanum Gothic', sans-serif; font-size: .92rem; padding: 14px;
+  border: 2px solid var(--pink-light); border-radius: 12px; color: var(--brown); outline: none;
+  resize: vertical; min-height: 180px; transition: border-color .2s; line-height: 1.7;
+}
+.write-row textarea:focus { border-color: var(--pink); }
+.write-author-row { display: flex; gap: 12px; }
+.write-author-row select { flex: 1; }
+.write-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+.write-cancel-btn {
+  font-family: 'Jua', sans-serif; font-size: .88rem; padding: 10px 22px;
+  background: #f7f8fc; color: var(--brown); border: 1.5px solid #ddd; border-radius: 50px; cursor: pointer; transition: all .2s;
+}
+.write-cancel-btn:hover { background: #eee; }
+.write-submit-btn {
+  font-family: 'Jua', sans-serif; font-size: .88rem; padding: 10px 26px;
+  background: linear-gradient(135deg, var(--pink), var(--pink-dark)); color: white;
+  border: none; border-radius: 50px; cursor: pointer; transition: all .2s;
+}
+.write-submit-btn:hover { transform: scale(1.04); }
+
+/* ===== PINNED NOTICE ===== */
+.board-list-item.pinned {
+  background: linear-gradient(90deg,#fff8e1,#fffde7);
+  border-left: 4px solid #f39c12;
+}
+.board-list-item.pinned:hover { background: linear-gradient(90deg,#fff3cd,#fff8dc); }
+.pin-badge {
+  font-size: .68rem; background: #f39c12; color: white;
+  padding: 2px 7px; border-radius: 6px; white-space: nowrap; font-weight:700; flex-shrink:0;
+}
+.detail-actions {
+  display: flex; gap: 8px; margin: 16px 28px 0; flex-wrap: wrap;
+}
+.action-btn {
+  font-family:'Jua',sans-serif; font-size:.8rem; padding:7px 16px;
+  border-radius:50px; cursor:pointer; border:1.5px solid #ddd;
+  background:#f7f8fc; color:var(--brown); transition:all .2s;
+}
+.action-btn:hover { border-color:var(--pink); background:var(--cream); }
+.action-btn.pin-on  { background:#fff3cd; border-color:#f39c12; color:#b7770d; }
+.action-btn.pin-on:hover { background:#ffe082; }
+
+/* ===== RICH EDITOR ===== */
+.editor-toolbar {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 12px;
+  background: #fafafa; border: 2px solid var(--pink-light);
+  border-bottom: none; border-radius: 12px 12px 0 0;
+}
+.tb-btn {
+  font-size: .85rem; padding: 5px 10px; border: 1px solid #e0e0e0;
+  border-radius: 7px; background: white; cursor: pointer; color: #444;
+  transition: all .15s; font-family: 'Nanum Gothic', sans-serif; line-height:1;
+  display:flex; align-items:center; justify-content:center; min-width:30px;
+}
+.tb-btn:hover  { background: var(--pink-light); border-color: var(--pink); color: var(--brown); }
+.tb-btn.active { background: var(--pink); color: white; border-color: var(--pink-dark); }
+.tb-sep { width: 1px; background: #e8e8e8; margin: 2px 4px; align-self: stretch; }
+.tb-img-btn {
+  display:flex; align-items:center; gap:4px;
+  font-size:.82rem; padding:5px 12px;
+  background: linear-gradient(135deg,var(--pink),var(--pink-dark));
+  color:white; border:none; border-radius:7px; cursor:pointer;
+  transition:all .15s; font-family:'Jua',sans-serif;
+}
+.tb-img-btn:hover { transform:scale(1.04); }
+.tb-img-file { display:none; }
+
+/* editor contenteditable area */
+.rich-editor {
+  min-height: 280px; padding: 16px 18px;
+  border: 2px solid var(--pink-light); border-radius: 0 0 12px 12px;
+  outline: none; font-family: 'Nanum Gothic', sans-serif; font-size: .95rem;
+  line-height: 1.85; color: #444; word-break: break-word;
+  overflow-y: auto;
+}
+.rich-editor:focus { border-color: var(--pink); }
+.rich-editor:empty:before {
+  content: attr(data-placeholder); color: #ccc; pointer-events: none;
+}
+/* images inserted inside editor */
+.rich-editor img {
+  max-width: 100%; border-radius: 10px; margin: 6px 0; display: block;
+  cursor: pointer; border: 2px solid transparent; transition: border-color .15s;
+}
+.rich-editor img:hover { border-color: var(--pink-light); }
+.rich-editor img.img-selected { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255,107,157,.25); }
+
+/* read-only post body */
+.post-detail-body {
+  padding: 24px 28px; min-height: 100px; line-height: 1.9; color: #444; font-size: .95rem;
+  border-bottom: 1px solid #f5f5f5; word-break: break-word;
+}
+.post-detail-body img {
+  max-width:100%; border-radius:10px; margin:8px 0; display:block; cursor:pointer;
+  border:2px solid var(--pink-light); transition: transform .2s, box-shadow .2s;
+}
+.post-detail-body img:hover { transform:scale(1.01); box-shadow:0 6px 20px rgba(255,107,157,.2); }
+
+/* List img badge */
+.board-img-badge {
+  font-size:.7rem; color:#aaa; white-space:nowrap; flex-shrink:0;
+}
+
+/* Lightbox */
+#imgLightbox {
+  position:fixed; inset:0; background:rgba(0,0,0,.9); z-index:10000;
+  display:none; align-items:center; justify-content:center; padding:20px;
+}
+#imgLightbox.open { display:flex; animation:lbFade .2s ease; }
+@keyframes lbFade { from{opacity:0} to{opacity:1} }
+#lbImg {
+  max-width:90vw; max-height:88vh; border-radius:14px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6); object-fit:contain;
+}
+#lbClose {
+  position:absolute; top:18px; right:22px;
+  color:white; font-size:2rem; cursor:pointer; opacity:.8; transition:opacity .2s;
+}
+#lbClose:hover { opacity:1; }
+
+@media (max-width: 700px) {
+  /* board */
+  .board-list-item { padding: 14px 18px; gap: 8px; }
+  .post-detail-header, .post-detail-body, .post-back-btn { padding-left: 18px; padding-right: 18px; }
+  .post-comments { padding: 16px 18px; }
+  .board-write-form { padding: 20px 18px; }
+  .detail-actions { margin-left:18px; margin-right:18px; }
+
+  /* header */
+  .logo { font-size: 1.1rem; }
+  .hub-logout { display: none; }
+
+  /* hero */
+  .hero { padding: 40px 20px 50px; }
+  .hero h1 { font-size: 2.2rem; }
+
+  /* sections */
+  .page-section { padding: 36px 16px; }
+  .section-title { font-size: 1.5rem; margin-bottom: 22px; }
+
+  /* calendar */
+  .sch-layout { grid-template-columns: 1fr; gap: 18px; }
+  .cal-day { font-size: .78rem; }
+  .cal-add-form { padding: 12px 12px; }
+  .cal-add-row { flex-direction: column; }
+  .cal-add-btn { width: 100%; }
+  .sch-event-list { max-height: 280px; }
+
+  /* team */
+  .team-cards { gap: 16px; }
+  .team-card { width: 100%; max-width: 320px; padding: 24px 20px; }
+
+  /* attendance */
+  .att-layout { flex-direction: column; min-height: auto; }
+  .att-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #eee; }
+  .sidebar-btns { flex-direction: row; }
+  .sb-btn { flex: 1; }
+  .att-topbar { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .att-stats-bar { gap: 12px; }
+  .tl-track-wrap { height: 40px; }
+  .att-log-table { padding: 12px 16px 16px; }
+
+  /* board write */
+  .write-author-row { flex-direction: column; }
+  .comment-input-area { flex-wrap: wrap; }
+  .comment-input-area select { width: 100%; }
+  .comment-input-area input { width: 100%; }
+
+  /* board topbar */
+  .board-topbar { padding: 14px 18px; }
+
+  /* login */
+  .login-card { padding: 36px 24px 28px; margin: 16px; }
+  .login-accounts { gap: 10px; }
+}
+
+/* author display (로그인 유저 고정) */
+.write-author-display {
+  flex:1; font-family:'Jua',sans-serif; font-size:.92rem; padding:11px 14px;
+  border:2px solid var(--pink-light); border-radius:12px; color:var(--brown);
+  background:#fff9fc; display:flex; align-items:center; gap:6px;
+}
+.comment-author-display {
+  font-family:'Jua',sans-serif; font-size:.82rem; padding:8px 12px;
+  border:2px solid var(--pink-light); border-radius:10px; color:var(--brown);
+  background:#fff9fc; white-space:nowrap; display:flex; align-items:center; gap:5px;
+  flex-shrink:0;
+}
+
+/* 기간 모드 토글 */
+.cal-mode-row {
+  display:flex; gap:6px; margin-bottom:10px;
+}
+.cal-mode-btn {
+  flex:1; font-family:'Jua',sans-serif; font-size:.78rem; padding:6px;
+  border:1.5px solid var(--pink-light); border-radius:8px; background:white;
+  color:#aaa; cursor:pointer; transition:all .2s;
+}
+.cal-mode-btn.active { background:var(--pink); border-color:var(--pink); color:white; }
+
+/* 달력에서 기간 하이라이트 */
+.cal-day.range-start { background:var(--pink) !important; color:white !important; border-radius:8px 0 0 8px; }
+.cal-day.range-end   { background:var(--pink) !important; color:white !important; border-radius:0 8px 8px 0; }
+.cal-day.range-mid   { background:var(--pink-light) !important; color:var(--brown) !important; border-radius:0; }
+.cal-day.range-start.range-end { border-radius:8px !important; }
+
+/* 기간 일정 표시 */
+.sch-event-date.range { color:#e67e22; font-weight:700; }
+.sch-feat-date.range  { background:linear-gradient(135deg,#e67e22,#f39c12); }
+
+/* ===================================================== */
+/* APPROVAL (전자결재)                                   */
+/* ===================================================== */
+.approval-bg { background:linear-gradient(135deg,#fff0f5,#fff5f8); padding:10px 0 40px; }
+
+.approval-wrap {
+  max-width:900px; margin:0 auto;
+  background:white; border-radius:24px; overflow:hidden;
+  box-shadow:0 8px 40px rgba(255,107,157,.12); border:1px solid var(--pink-light);
+}
+.approval-topbar {
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark));
+  padding:20px 28px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+}
+.approval-topbar-title { font-family:'Jua',sans-serif; font-size:1.2rem; color:white; }
+.approval-new-btn {
+  font-family:'Jua',sans-serif; font-size:.9rem; padding:9px 20px;
+  background:white; color:var(--pink-dark); border:none; border-radius:50px; cursor:pointer;
+  box-shadow:0 3px 12px rgba(0,0,0,.15); transition:all .2s; font-weight:700;
+}
+.approval-new-btn:hover { transform:scale(1.05); }
+
+/* 탭 */
+.approval-tab-row { display:flex; border-bottom:2px solid var(--pink-light); }
+.approval-tab {
+  flex:1; padding:13px; text-align:center; font-family:'Jua',sans-serif;
+  font-size:.85rem; color:#aaa; cursor:pointer; border:none; background:white;
+  border-bottom:3px solid transparent; transition:all .2s;
+}
+.approval-tab.active { color:var(--pink-dark); border-bottom-color:var(--pink-dark); }
+
+/* 목록 */
+.approval-list { list-style:none; min-height:120px; }
+.approval-list-item {
+  display:flex; align-items:center; gap:12px; padding:15px 28px;
+  border-bottom:1px solid #f7f5ff; cursor:pointer; transition:background .2s;
+}
+.approval-list-item:hover { background:#faf8ff; }
+.approval-list-item:last-child { border-bottom:none; }
+.apv-status-badge {
+  font-size:.7rem; padding:3px 10px; border-radius:20px; font-weight:700; white-space:nowrap; flex-shrink:0;
+}
+.apv-status-badge.pending  { background:#fff8e1; color:#f39c12; }
+.apv-status-badge.approved { background:#e8f8f0; color:#00b894; }
+.apv-status-badge.rejected { background:#fdecea; color:#e74c3c; }
+.apv-doc-type {
+  font-size:.72rem; padding:3px 10px; border-radius:20px; font-weight:700; white-space:nowrap;
+  background:var(--cream); color:var(--pink-dark); flex-shrink:0;
+}
+.apv-list-title {
+  flex:1; font-size:.92rem; font-weight:700; color:#333;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.apv-list-meta { font-size:.72rem; color:#bbb; white-space:nowrap; }
+.apv-list-author { font-size:.75rem; color:var(--pink); font-weight:700; white-space:nowrap; }
+.approval-empty {
+  text-align:center; padding:40px; color:#ccc;
+  font-family:'Jua',sans-serif; font-size:.95rem;
+}
+
+/* 결재 상세 */
+.approval-detail { display:none; padding:0 0 28px; }
+.approval-detail.active { display:block; }
+.approval-list-view.hidden { display:none; }
+
+.apv-detail-header {
+  padding:24px 28px 20px; border-bottom:2px solid var(--pink-light);
+}
+.apv-detail-doctype {
+  font-size:.78rem; background:var(--cream); color:var(--pink-dark);
+  padding:4px 12px; border-radius:20px; font-weight:700;
+  display:inline-block; margin-bottom:10px;
+}
+.apv-detail-title {
+  font-family:'Jua',sans-serif; font-size:1.5rem; color:#2d3436; margin-bottom:14px; line-height:1.4;
+}
+.apv-detail-meta { display:flex; gap:16px; font-size:.8rem; color:#aaa; flex-wrap:wrap; }
+.apv-detail-meta strong { color:var(--pink-dark); }
+
+/* 결재선 */
+.apv-flow {
+  margin:20px 28px; padding:16px 20px;
+  background:linear-gradient(135deg,#fff0f5,#fff5f8);
+  border-radius:14px; border:1.5px solid var(--pink-light);
+  display:flex; align-items:center; gap:0; flex-wrap:wrap;
+}
+.apv-flow-item {
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:8px 16px; flex:1; min-width:80px;
+}
+.apv-flow-arrow { color:var(--pink-light); font-size:1.2rem; flex-shrink:0; }
+.apv-flow-role { font-size:.68rem; color:#aaa; }
+.apv-flow-name { font-family:'Jua',sans-serif; font-size:.85rem; color:#333; }
+.apv-flow-status {
+  font-size:.65rem; padding:2px 8px; border-radius:10px; font-weight:700;
+}
+.apv-flow-status.pending  { background:#fff8e1; color:#f39c12; }
+.apv-flow-status.approved { background:#e8f8f0; color:#00b894; }
+.apv-flow-status.rejected { background:#fdecea; color:#e74c3c; }
+
+/* 본문 */
+.apv-body-section { margin:0 28px 20px; }
+.apv-body-label {
+  font-family:'Jua',sans-serif; font-size:.82rem; color:var(--pink-dark); margin-bottom:8px;
+}
+.apv-body-content {
+  background:var(--cream); border:1.5px solid var(--pink-light); border-radius:12px;
+  padding:16px 18px; font-size:.9rem; line-height:1.8; color:#444;
+  min-height:80px; white-space:pre-wrap; word-break:break-word;
+}
+
+/* 금액 테이블 */
+.apv-amount-table {
+  width:100%; border-collapse:collapse; font-size:.85rem; margin-top:8px;
+}
+.apv-amount-table th {
+  background:var(--cream); color:var(--pink-dark); font-weight:700;
+  padding:8px 12px; text-align:left; font-family:'Jua',sans-serif;
+}
+.apv-amount-table td { padding:8px 12px; border-bottom:1px solid var(--pink-light); }
+.apv-amount-table tr:last-child td { border-bottom:none; font-weight:800; color:var(--pink-dark); }
+
+/* 결재 버튼 */
+.apv-action-area {
+  margin:0 28px; display:flex; gap:10px; flex-wrap:wrap;
+}
+.apv-approve-btn {
+  font-family:'Jua',sans-serif; font-size:.9rem; padding:11px 28px;
+  background:linear-gradient(135deg,#00b894,#00cec9); color:white;
+  border:none; border-radius:50px; cursor:pointer; transition:all .2s;
+}
+.apv-approve-btn:hover { transform:scale(1.04); }
+.apv-reject-btn {
+  font-family:'Jua',sans-serif; font-size:.9rem; padding:11px 28px;
+  background:linear-gradient(135deg,#e74c3c,#ff6b6b); color:white;
+  border:none; border-radius:50px; cursor:pointer; transition:all .2s;
+}
+.apv-reject-btn:hover { transform:scale(1.04); }
+.apv-back-btn {
+  font-family:'Jua',sans-serif; font-size:.85rem; padding:9px 20px;
+  background:#f7f8fc; color:#555; border:1.5px solid #ddd;
+  border-radius:50px; cursor:pointer; transition:all .2s;
+}
+.apv-back-btn:hover { background:#eee; }
+.apv-comment-box {
+  display:none; margin:14px 28px 0; flex-direction:column; gap:8px;
+}
+.apv-comment-box.open { display:flex; }
+.apv-comment-input {
+  font-family:'Nanum Gothic',sans-serif; font-size:.88rem; padding:10px 14px;
+  border:2px solid var(--pink-light); border-radius:10px; outline:none; resize:vertical;
+  min-height:70px; color:#333; transition:border-color .2s;
+}
+.apv-comment-input:focus { border-color:var(--pink-dark); }
+.apv-comment-submit {
+  font-family:'Jua',sans-serif; font-size:.85rem; padding:9px 22px;
+  border:none; border-radius:50px; cursor:pointer; transition:all .2s;
+  align-self:flex-end; color:white;
+}
+.apv-comment-submit.approve { background:linear-gradient(135deg,#00b894,#00cec9); }
+.apv-comment-submit.reject  { background:linear-gradient(135deg,#e74c3c,#ff6b6b); }
+
+/* 결재 의견 */
+.apv-opinions { margin:16px 28px 0; }
+.apv-opinion-item {
+  display:flex; gap:10px; padding:10px 0; border-bottom:1px dashed var(--pink-light);
+}
+.apv-opinion-item:last-child { border-bottom:none; }
+.apv-opinion-badge {
+  font-size:.68rem; padding:2px 8px; border-radius:10px; font-weight:700;
+  white-space:nowrap; flex-shrink:0; height:fit-content;
+}
+.apv-opinion-badge.approved { background:#e8f8f0; color:#00b894; }
+.apv-opinion-badge.rejected { background:#fdecea; color:#e74c3c; }
+.apv-opinion-text { font-size:.85rem; color:#555; flex:1; }
+.apv-opinion-meta { font-size:.7rem; color:#bbb; margin-top:3px; }
+
+/* 기안 작성 폼 */
+.approval-write { display:none; padding:28px; }
+.approval-write.active { display:block; }
+.apv-write-title { font-family:'Jua',sans-serif; font-size:1.1rem; color:var(--pink-dark); margin-bottom:22px; }
+.apv-form-row { margin-bottom:14px; }
+.apv-form-label {
+  font-size:.8rem; font-weight:700; color:var(--pink-dark); margin-bottom:6px; display:block;
+}
+.apv-form-input, .apv-form-select, .apv-form-textarea {
+  width:100%; font-family:'Nanum Gothic',sans-serif; font-size:.92rem; padding:11px 14px;
+  border:2px solid var(--pink-light); border-radius:12px; color:#333; outline:none;
+  transition:border-color .2s; background:white;
+}
+.apv-form-input:focus, .apv-form-select:focus, .apv-form-textarea:focus { border-color:var(--pink-dark); }
+.apv-form-textarea { resize:vertical; min-height:140px; line-height:1.7; }
+.apv-form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+
+/* 금액 입력 행 */
+.apv-amount-rows { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+.apv-amount-row-input {
+  display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;
+}
+.apv-amount-row-input input {
+  font-family:'Nanum Gothic',sans-serif; font-size:.85rem; padding:8px 12px;
+  border:2px solid var(--pink-light); border-radius:10px; color:#333; outline:none; width:100%;
+  transition:border-color .2s;
+}
+.apv-amount-row-input input:focus { border-color:var(--pink-dark); }
+.apv-amount-add-btn {
+  font-family:'Jua',sans-serif; font-size:.78rem; padding:7px 14px;
+  background:var(--cream); color:var(--pink-dark); border:1.5px dashed var(--pink);
+  border-radius:8px; cursor:pointer; margin-top:4px; transition:all .2s;
+}
+.apv-amount-add-btn:hover { background:var(--pink-light); }
+.apv-amount-del-btn {
+  background:none; border:none; color:var(--pink-light); cursor:pointer;
+  font-size:1rem; transition:color .2s; padding:0 4px;
+}
+.apv-amount-del-btn:hover { color:#e74c3c; }
+
+.apv-write-btns { display:flex; gap:10px; justify-content:flex-end; margin-top:6px; }
+.apv-write-cancel {
+  font-family:'Jua',sans-serif; font-size:.88rem; padding:10px 22px;
+  background:#f7f8fc; color:#555; border:1.5px solid #ddd; border-radius:50px; cursor:pointer;
+}
+.apv-write-submit {
+  font-family:'Jua',sans-serif; font-size:.88rem; padding:10px 26px;
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark)); color:white;
+  border:none; border-radius:50px; cursor:pointer; transition:all .2s;
+}
+.apv-write-submit:hover { transform:scale(1.04); }
+
+/* 모바일 */
+@media(max-width:700px){
+  .approval-list-item { padding:12px 16px; gap:8px; }
+  .apv-detail-header, .apv-body-section, .apv-action-area,
+  .apv-flow, .apv-opinions, .apv-comment-box, .apv-opinions { padding-left:16px; padding-right:16px; }
+  .apv-flow { margin:16px; }
+  .apv-body-section { margin:0 16px 16px; }
+  .apv-action-area { margin:0 16px; }
+  .apv-opinions { margin:12px 16px 0; }
+  .apv-comment-box { margin:10px 16px 0; }
+  .approval-write { padding:20px 16px; }
+  .apv-form-row-2 { grid-template-columns:1fr; }
+  .apv-amount-row-input { grid-template-columns:1fr 1fr auto; }
+}
+
+/* ===== HOTLINE ===== */
+.hotline-btn {
+  position:fixed; bottom:28px; right:24px; z-index:999;
+  width:58px; height:58px; border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark));
+  border:none; cursor:pointer; font-size:1.5rem;
+  box-shadow:0 6px 24px rgba(255,107,157,.5);
+  display:flex; align-items:center; justify-content:center;
+  transition:all .25s; animation:hotlinePulse 2.5s infinite;
+}
+.hotline-btn:hover { transform:scale(1.12); box-shadow:0 8px 32px rgba(255,107,157,.7); }
+@keyframes hotlinePulse {
+  0%,100%{ box-shadow:0 6px 24px rgba(255,107,157,.5); }
+  50%    { box-shadow:0 6px 32px rgba(255,107,157,.85), 0 0 0 10px rgba(255,107,157,.12); }
+}
+
+.hotline-popup {
+  position:fixed; bottom:96px; right:24px; z-index:999;
+  background:white; border-radius:18px;
+  box-shadow:0 8px 40px rgba(0,0,0,.15);
+  padding:16px 18px; min-width:200px;
+  display:none; flex-direction:column; gap:10px;
+  border:1.5px solid var(--pink-light);
+  animation:popupIn .2s ease;
+}
+.hotline-popup.open { display:flex; }
+@keyframes popupIn {
+  from { opacity:0; transform:translateY(10px) scale(.95); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+.hotline-popup-title {
+  font-family:'Jua',sans-serif; font-size:.82rem; color:#aaa;
+  padding-bottom:8px; border-bottom:1px solid var(--pink-light);
+}
+.hotline-contact {
+  display:flex; flex-direction:column; gap:6px;
+}
+.hotline-name {
+  font-family:'Jua',sans-serif; font-size:.88rem; color:var(--brown);
+  margin-bottom:2px;
+}
+.hotline-contact-btns { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.hotline-sms-btn {
+  font-family:'Jua',sans-serif; font-size:.82rem; padding:7px 16px;
+  background:var(--pink); color:white; border:none; border-radius:10px;
+  cursor:pointer; transition:all .18s; white-space:nowrap; flex-shrink:0;
+}
+.hotline-sms-btn:hover { background:var(--pink-dark); }
+.hotline-divider { height:1px; background:var(--pink-light); }
+
+@media(max-width:700px){
+  .hotline-btn { bottom:20px; right:16px; width:52px; height:52px; font-size:1.3rem; }
+  .hotline-popup { right:16px; bottom:82px; min-width:180px; }
+}
+
+.hotline-reason-wrap {
+  margin-top:6px; display:flex; flex-direction:column; gap:8px;
+}
+.hotline-reason-label {
+  font-family:'Jua',sans-serif; font-size:.75rem; color:#aaa;
+}
+.hotline-reason-input {
+  font-family:'Nanum Gothic',sans-serif; font-size:.82rem;
+  padding:8px 10px; border:1.5px solid var(--pink-light); border-radius:10px;
+  outline:none; resize:none; height:62px; color:#333; line-height:1.5;
+  transition:border-color .2s;
+}
+.hotline-reason-input:focus { border-color:var(--pink); }
+.hotline-popup { min-width:240px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-pig">🐷</div>
+    <div class="login-title">돼지꿀꿀회사</div>
+    <div class="login-sub">사내 인트라넷에 로그인하세요</div>
+
+    <div class="login-fields">
+      <div class="login-field-wrap">
+        <label>아이디</label>
+        <input type="text" id="loginId" placeholder="아이디 입력" autocomplete="username">
+      </div>
+      <div class="login-field-wrap">
+        <label>비밀번호</label>
+        <input type="password" id="loginPw" placeholder="비밀번호 입력" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="login-error" id="loginError">아이디 또는 비밀번호가 틀렸습니다 🐷</div>
+    </div>
+
+    <button class="login-btn" onclick="doLogin()">🐷 로그인</button>
+  </div>
+</div>
+
+<!-- APP CONTENT -->
+<div id="appContent">
+
+<!-- HEADER -->
+<header class="top-header">
+  <div class="logo">🐷 돼지꿀꿀회사</div>
+  <div class="header-user-badge" id="headerBadge" onclick="doLogout()">
+    <span class="hub-emoji" id="badgeEmoji"></span>
+    <span class="hub-name" id="badgeName"></span>
+    <span class="hub-logout">로그아웃 ↩</span>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="pig-float">🐷</div>
+  <h1>돼지꿀꿀주식회사</h1>
+  <p class="sub">🍖 모여서 돼지처럼 먹는 회사 🍖</p>
+</div>
+
+<!-- SCHEDULE -->
+<div class="page-section" style="padding-bottom:30px;">
+  <h2 class="section-title">📅 일정</h2>
+
+  <!-- 주요 일정 띠 -->
+  <div class="sch-featured-strip" id="schFeaturedStrip">
+    <div class="sch-featured-empty">⭐ 주요 일정으로 지정된 항목이 없습니다</div>
+  </div>
+
+  <div class="sch-layout">
+    <!-- 달력 -->
+    <div class="cal-wrap">
+      <div class="cal-header">
+        <button class="cal-nav-btn" onclick="calMove(-1)">‹</button>
+        <div class="cal-header-title" id="calTitle"></div>
+        <button class="cal-nav-btn" onclick="calMove(1)">›</button>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow">
+          <div class="cal-dow-cell">일</div><div class="cal-dow-cell">월</div>
+          <div class="cal-dow-cell">화</div><div class="cal-dow-cell">수</div>
+          <div class="cal-dow-cell">목</div><div class="cal-dow-cell">금</div>
+          <div class="cal-dow-cell">토</div>
+        </div>
+        <div class="cal-days" id="calDays"></div>
+      </div>
+      <!-- 일정 추가 폼 -->
+      <div class="cal-add-form">
+        <div class="cal-add-title">📝 일정 추가</div>
+        <div class="cal-mode-row">
+          <button class="cal-mode-btn active" id="modeDay" onclick="setCalMode('day')">📅 하루</button>
+          <button class="cal-mode-btn" id="modeRange" onclick="setCalMode('range')">📆 기간</button>
+        </div>
+        <div class="cal-date-display" id="calSelectedDateLabel">날짜를 선택하세요</div>
+        <div class="cal-add-row">
+          <input class="cal-input" id="calEventTitle" placeholder="일정 제목" maxlength="40">
+          <button class="cal-add-btn" onclick="addCalEvent()">추가 +</button>
+        </div>
+        <div class="cal-important-row">
+          <input type="checkbox" class="cal-important-check" id="calImportant">
+          <label class="cal-important-label" for="calImportant">⭐ 주요 일정으로 지정</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 일정 목록 패널 -->
+    <div class="sch-panel">
+      <div class="sch-panel-header">
+        <div class="sch-panel-title">📋 일정 목록</div>
+      </div>
+      <div class="sch-tab-row">
+        <button class="sch-tab active" id="tabAll"      onclick="schSetTab('all')">전체</button>
+        <button class="sch-tab"        id="tabImportant" onclick="schSetTab('important')">⭐ 주요</button>
+        <button class="sch-tab"        id="tabDay"       onclick="schSetTab('day')">선택일</button>
+      </div>
+      <div class="sch-event-list" id="schEventList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM -->
+<div style="background:linear-gradient(135deg,#fff0f5,#fff5f8);padding:10px 0">
+<div class="page-section">
+  <h2 class="section-title">👥 팀원 소개</h2>
+  <div class="team-cards">
+    <div class="team-card">
+      <span class="avatar">👑</span>
+      <div class="role">CEO</div>
+      <div class="name">김한슬</div>
+      <div class="member-desc">돼지꿀꿀회사 총괄<br><strong>주요 업무:</strong> 먹고 놀기</div>
+    </div>
+    <div class="team-card">
+      <span class="avatar">😵</span>
+      <div class="role">노예</div>
+      <div class="name">김예슬</div>
+      <div class="member-desc">늦게 태어난 죄로 노예 확정<br><strong>주요 업무:</strong> CEO 따까리</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ATTENDANCE -->
+<div class="att-bg">
+<div class="page-section">
+  <h2 class="section-title">⏰ 근태관리 시스템</h2>
+
+  <div class="att-layout">
+
+    <!-- SIDEBAR -->
+    <div class="att-sidebar">
+      <div class="sidebar-header">
+        <div class="sh-title">🐷 근태</div>
+        <div class="sh-date" id="sideDate">—</div>
+        <div id="sideLiveClock" style="font-family:'Jua',sans-serif;font-size:1.3rem;color:white;margin-top:4px;">00:00:00</div>
+      </div>
+
+      <!-- Person tabs -->
+      <div class="sidebar-person active" id="tabCeo" onclick="selectPerson('ceo')">
+        <span class="sp-avatar">👑</span>
+        <div class="sp-info">
+          <div class="sp-name">김한슬</div>
+          <div class="sp-role">CEO</div>
+        </div>
+        <div class="sp-dot" id="dotCeo"></div>
+      </div>
+      <div class="sidebar-person" id="tabSlave" onclick="selectPerson('slave')">
+        <span class="sp-avatar">😵</span>
+        <div class="sp-info">
+          <div class="sp-name">김예슬</div>
+          <div class="sp-role">노예</div>
+        </div>
+        <div class="sp-dot" id="dotSlave"></div>
+      </div>
+
+      <!-- Current person times -->
+      <div class="sidebar-times">
+        <div class="st-label" id="stLabel">김한슬 오늘</div>
+        <div class="st-row">
+          <span class="st-key">출근</span>
+          <span class="st-val dash" id="stIn">—</span>
+        </div>
+        <div class="st-row">
+          <span class="st-key">퇴근</span>
+          <span class="st-val dash" id="stOut">—</span>
+        </div>
+        <div class="st-row">
+          <span class="st-key">근무</span>
+          <span class="st-val live" id="stWorked">0h 0m</span>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="sidebar-btns">
+        <button class="sb-btn checkin" id="checkinBtn" onclick="checkIn()">🐷 출근</button>
+        <button class="sb-btn checkout" id="checkoutBtn" onclick="checkOut()" disabled>🌙 퇴근</button>
+      </div>
+    </div>
+
+    <!-- MAIN PANEL -->
+    <div class="att-main">
+
+      <!-- Top bar with week nav -->
+      <div class="att-topbar">
+        <div class="att-topbar-title">📋 내 근태현황</div>
+        <div class="week-nav">
+          <button class="week-nav-btn" onclick="changeWeek(-1)">‹</button>
+          <span class="week-range" id="weekRange">—</span>
+          <button class="week-nav-btn" onclick="changeWeek(1)">›</button>
+          <button class="today-btn" onclick="goToday()">오늘</button>
+        </div>
+      </div>
+
+      <!-- Stats bar -->
+      <div class="att-stats-bar">
+        <div class="stat-item">
+          <div class="stat-label">총 근로시간</div>
+          <div class="stat-value accent" id="statTotal">0h 0m</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">잔여 근무일</div>
+          <div class="stat-value teal" id="statDaysLeft">—</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">잔여 근로시간</div>
+          <div class="stat-value" id="statHrsLeft">—</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">주 40시간 달성</div>
+          <div class="stat-value" id="statPct">0%</div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="att-progress-row">
+        <div class="prog-top">
+          <span class="prog-label">주 40시간 달성률</span>
+          <span class="prog-nums" id="progNums">0h / 40h</span>
+        </div>
+        <div class="prog-bg">
+          <div class="prog-fill" id="progFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Week calendar grid -->
+      <div class="week-cal">
+        <div class="week-grid" id="weekGrid"><!-- JS --></div>
+      </div>
+
+      <!-- Timeline for selected day -->
+      <div class="att-timeline">
+        <div class="tl-title" id="tlTitle">📍 오늘 타임라인</div>
+        <div class="tl-meta" id="tlMeta"></div>
+        <!-- Hour labels -->
+        <div class="tl-hours-row" id="tlHours"></div>
+        <!-- Track -->
+        <div class="tl-track-wrap" id="tlTrack">
+          <div class="tl-now-line" id="tlNowLine" style="display:none"></div>
+        </div>
+        <!-- Legend -->
+        <div class="tl-legend">
+          <div class="tl-legend-item"><div class="tl-legend-dot" style="background:var(--teal)"></div>출근(업무)</div>
+          <div class="tl-legend-item"><div class="tl-legend-dot" style="background:#fdcb6e"></div>휴게</div>
+          <div class="tl-legend-item"><div class="tl-legend-dot" style="background:var(--pink)"></div>강제퇴근</div>
+        </div>
+      </div>
+
+      <!-- Log table -->
+      <div class="att-log-table">
+        <div class="log-table-title">📋 근태 기록</div>
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>유형</th><th>시각</th><th>직원</th>
+            </tr>
+          </thead>
+          <tbody id="logTbody">
+            <tr><td colspan="3" style="text-align:center;color:#ccc;padding:12px;">아직 기록 없음 🐷</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div><!-- /att-main -->
+  </div><!-- /att-layout -->
+</div>
+</div>
+
+
+<!-- APPROVAL (전자결재) -->
+<div class="approval-bg">
+<div class="page-section" style="padding:40px 16px;">
+  <h2 class="section-title">📋 전자결재</h2>
+
+  <div class="approval-wrap">
+    <div class="approval-topbar">
+      <div class="approval-topbar-title">✍️ 결재 문서함</div>
+      <button class="approval-new-btn" onclick="apvShowWrite()">✏️ 기안 작성</button>
+    </div>
+
+    <!-- 탭 -->
+    <div class="approval-tab-row">
+      <button class="approval-tab active" id="apvTabAll"      onclick="apvSetTab('all')">전체</button>
+      <button class="approval-tab"        id="apvTabPending"  onclick="apvSetTab('pending')">⏳ 결재대기</button>
+      <button class="approval-tab"        id="apvTabApproved" onclick="apvSetTab('approved')">✅ 승인</button>
+      <button class="approval-tab"        id="apvTabRejected" onclick="apvSetTab('rejected')">❌ 반려</button>
+      <button class="approval-tab"        id="apvTabMine"     onclick="apvSetTab('mine')">📝 내 기안</button>
+    </div>
+
+    <!-- 목록 -->
+    <div class="approval-list-view" id="apvListView">
+      <ul class="approval-list" id="apvList"></ul>
+    </div>
+
+    <!-- 상세 -->
+    <div class="approval-detail" id="apvDetail">
+      <div style="padding:16px 28px 0; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="apv-back-btn" onclick="apvBack()">← 목록으로</button>
+        <div id="apvActionBtns"></div>
+      </div>
+      <div class="apv-detail-header">
+        <div class="apv-detail-doctype" id="apvDetailDoctype"></div>
+        <div class="apv-detail-title" id="apvDetailTitle"></div>
+        <div class="apv-detail-meta">
+          <span>✍️ <strong id="apvDetailAuthor"></strong></span>
+          <span>🕐 <span id="apvDetailDate"></span></span>
+          <span id="apvDetailStatusBadge"></span>
+        </div>
+      </div>
+      <!-- 결재선 -->
+      <div class="apv-flow" id="apvFlow"></div>
+      <!-- 본문 -->
+      <div class="apv-body-section">
+        <div class="apv-body-label">📄 기안 내용</div>
+        <div class="apv-body-content" id="apvDetailBody"></div>
+      </div>
+      <!-- 금액 테이블 (지출결의서일 때만) -->
+      <div class="apv-body-section" id="apvAmountSection" style="display:none;">
+        <div class="apv-body-label">💰 지출 내역</div>
+        <table class="apv-amount-table" id="apvAmountTable"></table>
+      </div>
+      <!-- 결재 의견 -->
+      <div class="apv-opinions" id="apvOpinions"></div>
+      <!-- 결재/반려 버튼 + 의견 입력 -->
+      <div class="apv-action-area" id="apvActionArea" style="margin-top:16px;"></div>
+      <div class="apv-comment-box" id="apvCommentBox">
+        <textarea class="apv-comment-input" id="apvCommentInput" placeholder="결재 의견을 입력하세요 (선택)"></textarea>
+        <button class="apv-comment-submit" id="apvCommentSubmit" onclick="apvDoAction()"></button>
+      </div>
+    </div>
+
+    <!-- 기안 작성 폼 -->
+    <div class="approval-write" id="apvWriteForm">
+      <div class="apv-write-title">✏️ 기안 작성</div>
+      <div class="apv-form-row">
+        <label class="apv-form-label">문서 종류</label>
+        <select class="apv-form-select" id="apvDocType" onchange="apvDocTypeChange()">
+          <option value="휴가신청서">🏖️ 휴가신청서</option>
+          <option value="지출결의서">💰 지출결의서</option>
+          <option value="업무보고서">📊 업무보고서</option>
+          <option value="기타">📝 기타</option>
+        </select>
+      </div>
+      <div class="apv-form-row">
+        <label class="apv-form-label">제목</label>
+        <input class="apv-form-input" id="apvTitle" placeholder="문서 제목을 입력하세요" maxlength="60">
+      </div>
+      <!-- 휴가신청서 전용 -->
+      <div id="apvLeaveFields">
+        <div class="apv-form-row-2">
+          <div>
+            <label class="apv-form-label">휴가 시작일</label>
+            <input class="apv-form-input" type="date" id="apvLeaveStart">
+          </div>
+          <div>
+            <label class="apv-form-label">휴가 종료일</label>
+            <input class="apv-form-input" type="date" id="apvLeaveEnd">
+          </div>
+        </div>
+        <div class="apv-form-row">
+          <label class="apv-form-label">휴가 종류</label>
+          <select class="apv-form-select" id="apvLeaveType">
+            <option>연차</option><option>반차(오전)</option><option>반차(오후)</option>
+            <option>병가</option><option>경조사</option>
+          </select>
+        </div>
+      </div>
+      <!-- 지출결의서 전용 -->
+      <div id="apvExpenseFields" style="display:none;">
+        <div class="apv-form-row">
+          <label class="apv-form-label">💰 지출 내역</label>
+          <div class="apv-amount-rows" id="apvAmountRows">
+            <div class="apv-amount-row-input">
+              <input placeholder="항목" maxlength="30">
+              <input placeholder="금액 (원)" type="number" min="0">
+              <button class="apv-amount-del-btn" onclick="apvDelAmountRow(this)">✕</button>
+            </div>
+          </div>
+          <button class="apv-amount-add-btn" onclick="apvAddAmountRow()" style="margin-top:8px;">+ 항목 추가</button>
+        </div>
+      </div>
+      <div class="apv-form-row">
+        <label class="apv-form-label">기안 내용</label>
+        <textarea class="apv-form-textarea" id="apvBody" placeholder="기안 내용을 입력하세요"></textarea>
+      </div>
+      <!-- 결재선 표시 -->
+      <div class="apv-form-row" style="background:#fff5f8;padding:14px 16px;border-radius:12px;border:1.5px solid var(--pink-light);">
+        <div class="apv-form-label" style="margin-bottom:6px;">📋 결재선</div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:.85rem;flex-wrap:wrap;">
+          <span id="apvDrafterPreview" style="color:var(--pink-dark);font-weight:700;"></span>
+          <span style="color:var(--pink-light);">→</span>
+          <span style="color:var(--pink-dark);font-weight:700;">👑 김한슬 (승인자)</span>
+        </div>
+      </div>
+      <div class="apv-write-btns">
+        <button class="apv-write-cancel" onclick="apvCancelWrite()">취소</button>
+        <button class="apv-write-submit" onclick="apvSubmit()">기안 상신 📨</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- BOARD -->
+<div class="board-bg">
+<div class="page-section">
+  <h2 class="section-title">📝 사내 게시판</h2>
+
+  <div class="board-wrap">
+    <!-- Top bar -->
+    <div class="board-topbar">
+      <div class="board-topbar-title">💬 꿀꿀 게시판</div>
+      <button class="board-write-btn" onclick="boardShowWrite()">✏️ 글쓰기</button>
+    </div>
+
+    <!-- LIST VIEW -->
+    <div class="board-list-view" id="boardListView">
+      <ul class="board-list" id="boardList">
+        <!-- JS로 생성 -->
+      </ul>
+    </div>
+
+    <!-- DETAIL VIEW -->
+    <div class="board-detail" id="boardDetail">
+      <div class="detail-actions">
+        <button class="action-btn" onclick="boardBack()">← 목록으로</button>
+        <button class="action-btn" id="pinToggleBtn" onclick="togglePin()">📌 공지 지정</button>
+      </div>
+      <div class="post-detail-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div class="post-cat-badge" id="detailCat"></div>
+          <span class="pin-badge" id="detailPinBadge" style="display:none">📌 공지</span>
+        </div>
+        <div class="post-detail-title" id="detailTitle"></div>
+        <div class="post-detail-meta">
+          <span>✍️ <strong id="detailAuthor"></strong></span>
+          <span>🕐 <span id="detailDate"></span></span>
+          <span>💬 댓글 <span id="detailCommentCount">0</span>개</span>
+        </div>
+      </div>
+      <div class="post-detail-body" id="detailBody"></div>
+
+      <!-- Comments -->
+      <div class="post-comments">
+        <div class="comments-title">💬 댓글</div>
+        <div id="commentList"></div>
+        <div class="comment-input-area">
+          <div class="comment-author-display" id="commentAuthorDisplay"></div>
+          <input type="text" id="commentInput" placeholder="댓글을 입력하세요 🐷" maxlength="200" onkeydown="if(event.key==='Enter')addComment()">
+          <button class="comment-submit-btn" onclick="addComment()">등록</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WRITE FORM -->
+    <div class="board-write-form" id="boardWriteForm">
+      <div class="write-form-title">✏️ 새 글쓰기</div>
+      <div class="write-row write-author-row">
+        <div class="write-author-display" id="writeAuthorDisplay"></div>
+        <select id="writeCat">
+          <option value="general">💬 일반</option>
+          <option value="notice">📢 공지</option>
+          <option value="food">🍖 먹방</option>
+          <option value="fun">😂 유머</option>
+        </select>
+      </div>
+      <div class="write-row">
+        <label class="write-label">제목</label>
+        <input type="text" id="writeTitle" placeholder="제목을 입력하세요" maxlength="60">
+      </div>
+      <div class="write-row">
+        <label class="write-label">내용</label>
+        <!-- Toolbar -->
+        <div class="editor-toolbar" id="editorToolbar">
+          <button class="tb-btn" title="굵게" onmousedown="event.preventDefault();editorCmd('bold')"><b>B</b></button>
+          <button class="tb-btn" title="기울임" onmousedown="event.preventDefault();editorCmd('italic')"><i>I</i></button>
+          <button class="tb-btn" title="밑줄" onmousedown="event.preventDefault();editorCmd('underline')"><u>U</u></button>
+          <div class="tb-sep"></div>
+          <button class="tb-btn" title="제목1" onmousedown="event.preventDefault();editorCmd('formatBlock','h2')">H1</button>
+          <button class="tb-btn" title="제목2" onmousedown="event.preventDefault();editorCmd('formatBlock','h3')">H2</button>
+          <button class="tb-btn" title="본문" onmousedown="event.preventDefault();editorCmd('formatBlock','p')">¶</button>
+          <div class="tb-sep"></div>
+          <button class="tb-btn" title="왼쪽 정렬" onmousedown="event.preventDefault();editorCmd('justifyLeft')">≡</button>
+          <button class="tb-btn" title="가운데 정렬" onmousedown="event.preventDefault();editorCmd('justifyCenter')">☰</button>
+          <button class="tb-btn" title="오른쪽 정렬" onmousedown="event.preventDefault();editorCmd('justifyRight')">≣</button>
+          <div class="tb-sep"></div>
+          <button class="tb-btn" title="글머리" onmousedown="event.preventDefault();editorCmd('insertUnorderedList')">• 목록</button>
+          <button class="tb-btn" title="번호목록" onmousedown="event.preventDefault();editorCmd('insertOrderedList')">1. 목록</button>
+          <div class="tb-sep"></div>
+          <label class="tb-img-btn" title="이미지 삽입">
+            🖼️ 이미지
+            <input class="tb-img-file" type="file" accept="image/*" multiple onchange="insertImagesAtCursor(this.files)">
+          </label>
+        </div>
+        <div class="rich-editor" id="richEditor" contenteditable="true" data-placeholder="내용을 입력하세요. 이미지는 원하는 위치에 커서를 놓고 🖼️ 이미지 버튼을 클릭하세요 🐷"></div>
+      </div>
+      <div class="write-btns">
+        <button class="write-cancel-btn" onclick="boardCancelWrite()">취소</button>
+        <button class="write-submit-btn" onclick="submitPost()">등록하기 🐷</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="imgLightbox" onclick="lbClose()">
+  <span id="lbClose">✕</span>
+  <img id="lbImg" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+<!-- QUIT -->
+<div class="quit-zone" id="quit">
+  <h2>🚪 퇴사하기</h2>
+  <button id="quitBtn" onmouseenter="runAway()" ontouchstart="runAway(event)">🚪 퇴사하기</button>
+  <div class="msg-caught" id="msgCaught">😂 넌 나의 노예</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div>🐷 돼지꿀꿀주식회사 © 2025 All Rights Reserved</div>
+  <span>CEO 김한슬 | 노예 김예슬 | 꿀꿀로 9-18, 돼지시 꿀꿀동</span>
+</footer>
+
+
+<!-- HOTLINE -->
+<button class="hotline-btn" id="hotlineBtn" onclick="toggleHotline()" title="핫라인">📞</button>
+<div class="hotline-popup" id="hotlinePopup">
+  <div class="hotline-popup-title">📞 일르면 일름보입니다</div>
+
+  <!-- 사유 입력 -->
+  <div class="hotline-reason-wrap">
+    <div class="hotline-reason-label">📝 사유</div>
+    <textarea class="hotline-reason-input" id="hotlineReason" placeholder="사유를 입력하세요"></textarea>
+  </div>
+
+  <div class="hotline-divider"></div>
+
+  <!-- 연락처 1 -->
+  <div class="hotline-contact">
+    <div class="hotline-contact-btns">
+      <div class="hotline-name" id="hotline1Name">👤 연락처1 이름</div>
+      <button class="hotline-sms-btn" onclick="hotlineSMS(1)">💬 문자</button>
+    </div>
+  </div>
+
+  <div class="hotline-divider"></div>
+
+  <!-- 연락처 2 -->
+  <div class="hotline-contact">
+    <div class="hotline-contact-btns">
+      <div class="hotline-name" id="hotline2Name">👤 연락처2 이름</div>
+      <button class="hotline-sms-btn" onclick="hotlineSMS(2)">💬 문자</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /appContent -->
+
+<script>
+// ====================================================
+// SUPABASE CONFIG  ← 여기에 키를 입력하세요
+// ====================================================
+const SUPABASE_URL  = 'https://btiiegoihfhnotchfame.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0aWllZ29paGZobm90Y2hmYW1lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4NDg5MjQsImV4cCI6MjA4NzQyNDkyNH0.ckQ4HHISZA32zQw9rbl39iPPMpIX34YgM-JceBFK0-Y'; // ← 이 부분을 본인 anon key로 교체하세요
+
+let sb = null;
+function getSB(){ if(!sb) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON); return sb; }
+
+// ====================================================
+// DB HELPERS
+// ====================================================
+
+// --- SCHEDULE ---
+async function dbLoadSchedule(){
+  const { data } = await getSB().from('schedule_events').select('*').order('date');
+  if(data){
+    scheduleEvents = data.map(r => ({ id:r.id, date:r.date, dateEnd:r.date_end||null, title:r.title, important:r.important }));
+    nextEventId = data.length ? Math.max(...data.map(r=>r.id)) + 1 : 1;
+    calRender(); schRenderList(); schRenderFeatured();
+  }
+}
+async function dbAddSchedule(ev){
+  const { data } = await getSB().from('schedule_events').insert({ date:ev.date, date_end:ev.dateEnd||null, title:ev.title, important:ev.important }).select().single();
+  if(data) ev.id = data.id;
+}
+async function dbDelSchedule(id){
+  await getSB().from('schedule_events').delete().eq('id', id);
+}
+async function dbToggleImportant(id, val){
+  await getSB().from('schedule_events').update({ important:val }).eq('id', id);
+}
+
+// --- POSTS ---
+async function dbLoadPosts(){
+  const { data: posts } = await getSB().from('posts').select('*').order('created_at');
+  const { data: comments } = await getSB().from('comments').select('*').order('created_at');
+  if(posts){
+    boardPosts = posts.map(p => ({
+      id: p.id, cat: p.cat, title: p.title,
+      author: p.author, authorEmoji: p.author_emoji,
+      date: p.date, html: p.html, pinned: p.pinned,
+      comments: (comments||[]).filter(c=>c.post_id===p.id).map(c=>({
+        author:c.author, emoji:c.emoji, text:c.text, time:c.time
+      }))
+    }));
+    nextPostId = posts.length ? Math.max(...posts.map(p=>p.id)) + 1 : 1;
+    boardRenderList();
+  }
+}
+async function dbAddPost(p){
+  const { data } = await getSB().from('posts').insert({
+    cat:p.cat, title:p.title, author:p.author,
+    author_emoji:p.authorEmoji, date:p.date, html:p.html, pinned:false
+  }).select().single();
+  if(data) p.id = data.id;
+}
+async function dbAddComment(postId, c){
+  await getSB().from('comments').insert({ post_id:postId, author:c.author, emoji:c.emoji, text:c.text, time:c.time });
+}
+async function dbTogglePin(id, val){
+  await getSB().from('posts').update({ pinned:val }).eq('id', id);
+}
+
+// --- ATTENDANCE ---
+async function dbLoadAttendance(){
+  const { data } = await getSB().from('attendance').select('*').order('created_at');
+  if(data){
+    // restore events into persons
+    persons.ceo.events   = [];
+    persons.slave.events = [];
+    persons.ceo.working   = false;
+    persons.slave.working = false;
+    persons.ceo.sessionStart   = null;
+    persons.slave.sessionStart = null;
+
+    data.forEach(r => {
+      const p = persons[r.person];
+      if(!p) return;
+      const t = new Date(r.time_str);
+      const timeStr = pad(t.getHours())+':'+pad(t.getMinutes())+':'+pad(t.getSeconds());
+      p.events.push({ type:r.type, time:t, timeStr, dateKey:r.date_key });
+    });
+
+    // 오늘 날짜 기준으로 working 상태 복원
+    const todayKey = getDateKey();
+    Object.keys(persons).forEach(key => {
+      const p = persons[key];
+      const todayEvents = p.events.filter(e => e.dateKey === todayKey);
+      // 마지막 이벤트가 'in'이면 현재 근무 중
+      if(todayEvents.length > 0 && todayEvents[todayEvents.length - 1].type === 'in'){
+        p.working = true;
+        p.sessionStart = todayEvents[todayEvents.length - 1].time.getTime();
+      } else {
+        p.working = false;
+        p.sessionStart = null;
+      }
+    });
+
+    render();
+  }
+}
+async function dbAddAttendance(person, type, timeStr, dateKey, timeISO){
+  await getSB().from('attendance').insert({ person, type, time_str:timeISO, date_key:dateKey });
+}
+
+
+// --- APPROVAL ---
+async function dbLoadApprovals(){
+  const { data } = await getSB().from('approvals').select('*').order('created_at', {ascending:false});
+  if(data){
+    approvalDocs = data.map(r => ({
+      id:r.id, docType:r.doc_type, title:r.title,
+      author:r.author, authorEmoji:r.author_emoji, date:r.date,
+      body:r.body, status:r.status,
+      amounts: r.amounts ? JSON.parse(r.amounts) : [],
+      leaveStart:r.leave_start, leaveEnd:r.leave_end, leaveType:r.leave_type,
+      opinions: r.opinions ? JSON.parse(r.opinions) : []
+    }));
+    apvRenderList();
+  }
+}
+async function dbAddApproval(doc){
+  const { data } = await getSB().from('approvals').insert({
+    doc_type:doc.docType, title:doc.title,
+    author:doc.author, author_emoji:doc.authorEmoji, date:doc.date,
+    body:doc.body, status:'pending',
+    amounts: doc.amounts.length ? JSON.stringify(doc.amounts) : null,
+    leave_start:doc.leaveStart||null, leave_end:doc.leaveEnd||null, leave_type:doc.leaveType||null,
+    opinions: '[]'
+  }).select().single();
+  if(data) doc.id = data.id;
+}
+async function dbUpdateApproval(id, status, opinions){
+  await getSB().from('approvals').update({
+    status, opinions: JSON.stringify(opinions)
+  }).eq('id', id);
+}
+
+// --- REALTIME ---
+function dbSubscribe(){
+  getSB().channel('realtime-all')
+    .on('postgres_changes', { event:'*', schema:'public', table:'posts' }, () => dbLoadPosts())
+    .on('postgres_changes', { event:'*', schema:'public', table:'comments' }, () => dbLoadPosts())
+    .on('postgres_changes', { event:'*', schema:'public', table:'schedule_events' }, () => dbLoadSchedule())
+    .on('postgres_changes', { event:'*', schema:'public', table:'attendance' }, () => dbLoadAttendance())
+    .on('postgres_changes', { event:'*', schema:'public', table:'approvals' }, () => dbLoadApprovals())
+    .subscribe();
+}
+
+// ====================================================
+// LOGIN
+// ====================================================
+const ACCOUNTS = {
+  ceo:   { id:'hanseul',  pw:'oink1234',  name:'김한슬', emoji:'👑', role:'CEO',  personKey:'ceo' },
+  slave: { id:'yeseul',   pw:'slave1234', name:'김예슬', emoji:'😵', role:'노예', personKey:'slave' }
+};
+let loggedInUser = null;
+let selectedAccKey = 'ceo';
+
+function selectAccount(key){
+  selectedAccKey = key;
+  document.getElementById('accCeo').classList.toggle('selected', key==='ceo');
+  document.getElementById('accSlave').classList.toggle('selected', key==='slave');
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPw').value = '';
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginId').focus();
+}
+
+function doLogin(){
+  const id = document.getElementById('loginId').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  const errEl = document.getElementById('loginError');
+  const acc = Object.values(ACCOUNTS).find(a => a.id === id && a.pw === pw);
+  if(acc){
+    loggedInUser = acc;
+    // Show app
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appContent').style.display = 'block';
+    // Header badge
+    const badge = document.getElementById('headerBadge');
+    badge.style.display = 'flex';
+    document.getElementById('badgeEmoji').textContent = acc.emoji;
+    document.getElementById('badgeName').textContent = acc.name;
+    // Pre-select attendance person
+    selectPerson(acc.personKey);
+    // Set logged-in user display in board forms
+    const authorDisplay = document.getElementById('writeAuthorDisplay');
+    if(authorDisplay) authorDisplay.innerHTML = `<span>${acc.emoji}</span> ${acc.name}`;
+    const commentDisplay = document.getElementById('commentAuthorDisplay');
+    if(commentDisplay) commentDisplay.innerHTML = `<span>${acc.emoji}</span> ${acc.name}`;
+    showToast(`🐷 환영합니다, ${acc.name} ${acc.role}님!`);
+    errEl.classList.remove('show');
+    calInit();
+    dbSubscribe();
+    dbLoadPosts();
+    dbLoadSchedule();
+    dbLoadAttendance();
+    dbLoadApprovals();
+  } else {
+    errEl.classList.remove('show');
+    void errEl.offsetWidth; // reflow for re-animation
+    errEl.classList.add('show');
+    document.getElementById('loginPw').value = '';
+    document.getElementById('loginPw').focus();
+  }
+}
+
+function doLogout(){
+  if(!confirm('로그아웃 하시겠습니까? 🐷')) return;
+  loggedInUser = null;
+  document.getElementById('appContent').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('headerBadge').style.display = 'none';
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPw').value = '';
+  document.getElementById('loginError').classList.remove('show');
+}
+
+// ====================================================
+// CALENDAR & SCHEDULE
+// ====================================================
+let calYear, calMonth, calSelectedDate = null, schTab = 'all';
+let calMode = 'day'; // 'day' | 'range'
+let calRangeStart = null, calRangeEnd = null;
+let scheduleEvents = [];
+let nextEventId = 3;
+
+function setCalMode(mode){
+  calMode = mode;
+  calRangeStart = null; calRangeEnd = null; calSelectedDate = null;
+  document.getElementById('modeDay').classList.toggle('active', mode==='day');
+  document.getElementById('modeRange').classList.toggle('active', mode==='range');
+  calRender();
+  updateCalDateLabel();
+}
+
+function calInit(){
+  const now = new Date();
+  calYear  = now.getFullYear();
+  calMonth = now.getMonth();
+  calSelectedDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  calRender();
+  schRenderList();
+  schRenderFeatured();
+}
+
+function calMove(dir){
+  calMonth += dir;
+  if(calMonth > 11){ calMonth = 0; calYear++; }
+  if(calMonth < 0) { calMonth = 11; calYear--; }
+  calRender();
+}
+
+// 날짜가 기간 이벤트에 포함되는지 확인
+function getDateRangeClass(dateKey){
+  for(const ev of scheduleEvents){
+    if(!ev.dateEnd) continue;
+    if(dateKey >= ev.date && dateKey <= ev.dateEnd) return 'has-event';
+  }
+  return '';
+}
+
+function calRender(){
+  const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  document.getElementById('calTitle').textContent = `${calYear}년 ${months[calMonth]}`;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrev  = new Date(calYear, calMonth, 0).getDate();
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+  // 단일 이벤트 날짜 set
+  const singleEventDates = new Set(scheduleEvents.filter(e=>!e.dateEnd).map(e => e.date));
+
+  // 선택된 기간 범위
+  const rStart = calRangeStart && calRangeEnd
+    ? (calRangeStart <= calRangeEnd ? calRangeStart : calRangeEnd) : calRangeStart;
+  const rEnd   = calRangeStart && calRangeEnd
+    ? (calRangeStart <= calRangeEnd ? calRangeEnd : calRangeStart) : null;
+
+  const grid = document.getElementById('calDays');
+  let html = '';
+
+  const buildDay = (dateKey, d, extra='') => {
+    const dow = new Date(dateKey).getDay();
+    let cls = 'cal-day' + extra;
+    if(dow===0) cls += ' sunday';
+    if(dow===6) cls += ' saturday';
+    if(dateKey === todayKey) cls += ' today';
+
+    // 기간 등록 모드: 선택 하이라이트
+    if(calMode === 'range'){
+      if(rStart && rEnd){
+        if(dateKey === rStart && dateKey === rEnd) cls += ' range-start range-end';
+        else if(dateKey === rStart) cls += ' range-start';
+        else if(dateKey === rEnd)   cls += ' range-end';
+        else if(dateKey > rStart && dateKey < rEnd) cls += ' range-mid';
+      } else if(rStart && dateKey === rStart) cls += ' range-start range-end';
+    } else {
+      if(dateKey === calSelectedDate) cls += ' selected';
+    }
+
+    // 이벤트 점
+    if(singleEventDates.has(dateKey)) cls += ' has-event';
+    else if(getDateRangeClass(dateKey)) cls += ' has-event';
+
+    return `<div class="${cls}" onclick="calSelect('${dateKey}')">${d}</div>`;
+  };
+
+  // prev month tail
+  for(let i = firstDay - 1; i >= 0; i--){
+    const d = daysInPrev - i;
+    const y2 = calMonth===0 ? calYear-1 : calYear;
+    const m2 = calMonth===0 ? 12 : calMonth;
+    const dateKey = `${y2}-${String(m2).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html += buildDay(dateKey, d, ' other-month');
+  }
+  for(let d = 1; d <= daysInMonth; d++){
+    const dateKey = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html += buildDay(dateKey, d);
+  }
+  const total = firstDay + daysInMonth;
+  const remainder = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for(let d = 1; d <= remainder; d++){
+    const nextM = calMonth === 11 ? 1 : calMonth + 2;
+    const nextY = calMonth === 11 ? calYear + 1 : calYear;
+    const dateKey = `${nextY}-${String(nextM).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html += buildDay(dateKey, d, ' other-month');
+  }
+
+  grid.innerHTML = html;
+  updateCalDateLabel();
+}
+
+function calSelect(dateKey){
+  const [y,m] = dateKey.split('-').map(Number);
+
+  if(calMode === 'day'){
+    calSelectedDate = dateKey;
+    if(y !== calYear || m-1 !== calMonth){ calYear=y; calMonth=m-1; }
+    calRender();
+    if(schTab === 'day') schRenderList();
+  } else {
+    // 기간 모드: 첫 클릭=시작, 두번째=종료
+    if(!calRangeStart || (calRangeStart && calRangeEnd)){
+      calRangeStart = dateKey; calRangeEnd = null;
+    } else {
+      calRangeEnd = dateKey;
+    }
+    if(y !== calYear || m-1 !== calMonth){ calYear=y; calMonth=m-1; }
+    calRender();
+  }
+}
+
+function fmtDate(dateKey){
+  const [y,m,d] = dateKey.split('-');
+  const days=['일','월','화','수','목','금','토'];
+  const dow = days[new Date(+y,+m-1,+d).getDay()];
+  return `${+y}년 ${+m}월 ${+d}일 (${dow})`;
+}
+
+function updateCalDateLabel(){
+  const lbl = document.getElementById('calSelectedDateLabel');
+  const titleInput = document.getElementById('calEventTitle');
+  if(calMode === 'day'){
+    if(!calSelectedDate){ lbl.textContent='📅 날짜를 선택하세요'; return; }
+    const [y,m,d] = calSelectedDate.split('-');
+    lbl.textContent = fmtDate(calSelectedDate);
+    if(titleInput) titleInput.placeholder = `${+m}/${+d} 일정 제목`;
+  } else {
+    const s = calRangeStart, e = calRangeEnd;
+    if(!s){ lbl.textContent='📆 시작일을 선택하세요'; return; }
+    if(!e){ lbl.innerHTML=`<b>시작:</b> ${fmtDate(s)}<br><span style="color:#aaa">종료일을 선택하세요</span>`; return; }
+    const [s2,e2] = s<=e ? [s,e] : [e,s];
+    lbl.innerHTML=`<b>기간:</b> ${fmtDate(s2)} ~ ${fmtDate(e2)}`;
+    if(titleInput) titleInput.placeholder = '기간 일정 제목';
+  }
+}
+
+async function addCalEvent(){
+  const titleEl = document.getElementById('calEventTitle');
+  const title = titleEl.value.trim();
+  if(!title){ showToast('📝 일정 제목을 입력해주세요!'); titleEl.focus(); return; }
+  const important = document.getElementById('calImportant').checked;
+
+  if(calMode === 'day'){
+    if(!calSelectedDate){ showToast('📅 날짜를 먼저 선택해주세요!'); return; }
+    const ev = { id: nextEventId++, date: calSelectedDate, title, important };
+    scheduleEvents.push(ev);
+    await dbAddSchedule(ev);
+  } else {
+    if(!calRangeStart || !calRangeEnd){ showToast('📆 시작일과 종료일을 모두 선택해주세요!'); return; }
+    const [s, e] = calRangeStart <= calRangeEnd ? [calRangeStart, calRangeEnd] : [calRangeEnd, calRangeStart];
+    const ev = { id: nextEventId++, date: s, dateEnd: e, title, important };
+    scheduleEvents.push(ev);
+    await dbAddSchedule(ev);
+    calRangeStart = null; calRangeEnd = null;
+  }
+
+  titleEl.value = '';
+  document.getElementById('calImportant').checked = false;
+  calRender(); schRenderList(); schRenderFeatured();
+  showToast(important ? '⭐ 주요 일정으로 추가됐습니다!' : '📅 일정이 추가됐습니다!');
+}
+
+async function delCalEvent(id){
+  scheduleEvents = scheduleEvents.filter(e => e.id !== id);
+  calRender(); schRenderList(); schRenderFeatured();
+  await dbDelSchedule(id);
+}
+
+async function toggleImportant(id){
+  const ev = scheduleEvents.find(e => e.id === id);
+  if(!ev) return;
+  ev.important = !ev.important;
+  calRender(); schRenderList(); schRenderFeatured();
+  showToast(ev.important ? '⭐ 주요 일정으로 지정됐습니다!' : '주요 일정이 해제됐습니다');
+  await dbToggleImportant(id, ev.important);
+}
+
+function schSetTab(tab){
+  schTab = tab;
+  document.getElementById('tabAll').classList.toggle('active', tab==='all');
+  document.getElementById('tabImportant').classList.toggle('active', tab==='important');
+  document.getElementById('tabDay').classList.toggle('active', tab==='day');
+  schRenderList();
+}
+
+function schRenderList(){
+  const list = document.getElementById('schEventList');
+  let events = scheduleEvents.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(schTab === 'important') events = events.filter(e=>e.important);
+  if(schTab === 'day'){
+    events = events.filter(ev => {
+      if(ev.dateEnd) return calSelectedDate >= ev.date && calSelectedDate <= ev.dateEnd;
+      return ev.date === calSelectedDate;
+    });
+  }
+  if(!events.length){
+    const msgs = {all:'📅 등록된 일정이 없습니다', important:'⭐ 주요 일정이 없습니다', day:'이 날에 일정이 없습니다'};
+    list.innerHTML = `<div class="sch-empty">${msgs[schTab]}</div>`; return;
+  }
+  list.innerHTML = events.map(ev => {
+    const isRange = !!ev.dateEnd;
+    let dateLabel;
+    if(isRange){
+      const [y1,m1,d1]=ev.date.split('-'); const [y2,m2,d2]=ev.dateEnd.split('-');
+      dateLabel = `${+m1}/${+d1} ~ ${+m2}/${+d2}`;
+    } else {
+      dateLabel = fmtDate(ev.date);
+    }
+    return `
+    <div class="sch-event-item">
+      <span class="sch-star" onclick="toggleImportant(${ev.id})">${ev.important?'⭐':'☆'}</span>
+      <div class="sch-event-info">
+        <div class="sch-event-title${ev.important?' important':''}">${escHtmlSch(ev.title)}</div>
+        <div class="sch-event-date${isRange?' range':''}">${isRange?'📆 ':' '}${dateLabel}</div>
+      </div>
+      <button class="sch-event-del" onclick="delCalEvent(${ev.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function schRenderFeatured(){
+  const strip = document.getElementById('schFeaturedStrip');
+  const featured = scheduleEvents.filter(e=>e.important).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!featured.length){
+    strip.innerHTML = '<div class="sch-featured-empty">⭐ 주요 일정으로 지정된 항목이 없습니다</div>';
+    return;
+  }
+  strip.innerHTML = featured.map(ev => {
+    const [y1,m1,d1]=ev.date.split('-');
+    const isRange = !!ev.dateEnd;
+    let dateStr = `${+m1}/${+d1}`;
+    if(isRange){ const [y2,m2,d2]=ev.dateEnd.split('-'); dateStr=`${+m1}/${+d1}~${+m2}/${+d2}`; }
+    return `<div class="sch-feat-item">
+      <span class="sch-feat-date${isRange?' range':''}">${dateStr}</span>
+      <span class="sch-feat-title">${escHtmlSch(ev.title)}</span>
+    </div>`;
+  }).join('');
+}
+
+function escHtmlSch(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ====================================================
+// STATE
+// ====================================================
+const WORK_HOURS = [6, 22]; // 06:00 ~ 22:00 visible range
+const WEEK_TOTAL = 40 * 60; // 40h in minutes
+
+let currentPerson = 'ceo';
+let weekOffset = 0; // 0 = this week
+let selectedDay = null; // Date key 'YYYY-MM-DD'
+
+const persons = {
+  ceo:   { name:'김한슬', role:'CEO', emoji:'👑', tag:'ceo', working:false, sessionStart:null, totalMins:0, events:[] },
+  slave: { name:'김예슬', role:'노예', emoji:'😵', tag:'slave', working:false, sessionStart:null, totalMins:0, events:[] }
+};
+
+// events: { type:'in'|'out', time: Date, timeStr: string, dateKey: string }
+
+// ====================================================
+// CLOCK
+// ====================================================
+function pad(n){ return String(n).padStart(2,'0'); }
+function getTimeStr(d){ d=d||new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+function getDateKey(d){ d=d||new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+
+function updateClock(){
+  const now = new Date();
+  document.getElementById('sideLiveClock').textContent = getTimeStr(now);
+  const days=['일','월','화','수','목','금','토'];
+  document.getElementById('sideDate').textContent = `${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())} (${days[now.getDay()]})`;
+  updateNowLine();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ====================================================
+// WEEK HELPERS
+// ====================================================
+function getWeekStart(offset){
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = d.getDay(); // 0=Sun
+  const mon = new Date(d); mon.setDate(d.getDate() - (day===0?6:day-1));
+  mon.setDate(mon.getDate() + offset*7);
+  return mon;
+}
+function addDays(d, n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function formatWeekRange(start){
+  const end = addDays(start,6);
+  return `${start.getFullYear()}-${pad(start.getMonth()+1)}-${pad(start.getDate())} ~ ${end.getFullYear()}-${pad(end.getMonth()+1)}-${pad(end.getDate())}`;
+}
+function isToday(d){
+  const n=new Date(); return d.getDate()===n.getDate()&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();
+}
+
+// ====================================================
+// COMPUTED: total worked minutes this week for current person
+// ====================================================
+function getWeekMinutes(person, weekStart){
+  const p = persons[person];
+  const weekEnd = addDays(weekStart, 7);
+  let mins = 0;
+  // pair up in/out events per day
+  const keys = {};
+  p.events.forEach(e => {
+    if(!keys[e.dateKey]) keys[e.dateKey] = [];
+    keys[e.dateKey].push(e);
+  });
+  Object.keys(keys).forEach(dk => {
+    const dDate = new Date(dk);
+    if(dDate >= weekStart && dDate < weekEnd){
+      const evs = keys[dk];
+      let lastIn = null;
+      evs.forEach(e => {
+        if(e.type==='in') lastIn=e.time;
+        else if(e.type==='out' && lastIn){ mins += (e.time-lastIn)/60000; lastIn=null; }
+      });
+      // if still clocked in, count up to now
+      if(lastIn && p.working){
+        const dayKeyNow = getDateKey();
+        if(dk === dayKeyNow) mins += (Date.now()-lastIn)/60000;
+      }
+    }
+  });
+  return mins;
+}
+
+function getDayMinutes(person, dateKey){
+  const p = persons[person];
+  const evs = p.events.filter(e=>e.dateKey===dateKey);
+  let mins=0, lastIn=null;
+  evs.forEach(e=>{
+    if(e.type==='in') lastIn=e.time;
+    else if(e.type==='out'&&lastIn){ mins+=(e.time-lastIn)/60000; lastIn=null; }
+  });
+  if(lastIn && p.working && dateKey===getDateKey()) mins+=(Date.now()-lastIn)/60000;
+  return mins;
+}
+
+function getDayInOut(person, dateKey){
+  const evs = persons[person].events.filter(e=>e.dateKey===dateKey);
+  const ins = evs.filter(e=>e.type==='in');
+  const outs = evs.filter(e=>e.type==='out');
+  return { inStr: ins.length?ins[0].timeStr:null, outStr: outs.length?outs[outs.length-1].timeStr:null };
+}
+
+// ====================================================
+// RENDER
+// ====================================================
+function render(){
+  renderSidebar();
+  renderStats();
+  renderWeekGrid();
+  renderTimeline();
+}
+
+function renderSidebar(){
+  const p = persons[currentPerson];
+  // dots
+  document.getElementById('dotCeo').className = 'sp-dot' + (persons.ceo.working?' on':'');
+  document.getElementById('dotSlave').className = 'sp-dot' + (persons.slave.working?' on':'');
+  // label
+  document.getElementById('stLabel').textContent = `${p.name} 오늘`;
+  // times
+  const today = getDateKey();
+  const {inStr, outStr} = getDayInOut(currentPerson, today);
+  const inEl = document.getElementById('stIn');
+  const outEl = document.getElementById('stOut');
+  inEl.textContent = inStr||'—'; inEl.className = 'st-val'+(inStr?'':' dash');
+  outEl.textContent = p.working ? '근무 중' : (outStr||'—');
+  outEl.className = 'st-val'+(p.working?' live':(outStr?'':' dash'));
+  // worked
+  const mins = getDayMinutes(currentPerson, today);
+  const wh=Math.floor(mins/60),wm=Math.floor(mins%60);
+  document.getElementById('stWorked').textContent = `${wh}h ${wm}m`;
+  // buttons
+  document.getElementById('checkinBtn').disabled = p.working;
+  document.getElementById('checkoutBtn').disabled = !p.working;
+}
+
+function renderStats(){
+  const weekStart = getWeekStart(weekOffset);
+  document.getElementById('weekRange').textContent = formatWeekRange(weekStart);
+  const mins = getWeekMinutes(currentPerson, weekStart);
+  const h=Math.floor(mins/60),m=Math.floor(mins%60);
+  const remaining = Math.max(0, WEEK_TOTAL - mins);
+  const rh=Math.floor(remaining/60),rm=Math.floor(remaining%60);
+  const pct = Math.min(100, (mins/WEEK_TOTAL)*100);
+  // work days remaining in week
+  const now=new Date(); const weekEnd=addDays(weekStart,5);
+  let daysLeft=0;
+  for(let i=0;i<5;i++){
+    const d=addDays(weekStart,i);
+    if(d>now&&d<=weekEnd) daysLeft++;
+  }
+  document.getElementById('statTotal').textContent = `${h}h ${m}m`;
+  document.getElementById('statDaysLeft').textContent = `${daysLeft}일 / 5일`;
+  document.getElementById('statHrsLeft').textContent = `${rh}h ${rm}m`;
+  document.getElementById('statPct').textContent = `${Math.round(pct)}%`;
+  document.getElementById('progNums').textContent = `${h}h ${m}m / 40h`;
+  document.getElementById('progFill').style.width = pct+'%';
+}
+
+function renderWeekGrid(){
+  const weekStart = getWeekStart(weekOffset);
+  const dayNames=['월','화','수','목','금','토','일'];
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=addDays(weekStart,i);
+    const dk=getDateKey(d);
+    const todayFlag=isToday(d);
+    const selFlag=selectedDay===dk;
+    const {inStr,outStr}=getDayInOut(currentPerson,dk);
+    const mins=getDayMinutes(currentPerson,dk);
+    const hasData=!!inStr;
+    const isWeekend=i>=5;
+    const col=document.createElement('div'); col.className='day-col';
+
+    const hdr=document.createElement('div');
+    hdr.className='day-header'+(todayFlag?' today':'');
+    hdr.innerHTML=`${dayNames[i]}<span class="day-num">${d.getDate()}</span>`;
+    col.appendChild(hdr);
+
+    const card=document.createElement('div');
+    let cardClass='day-card';
+    if(hasData) cardClass+=' has-data';
+    if(todayFlag) cardClass+=' today-col';
+    if(selFlag) cardClass+=' selected';
+    card.className=cardClass;
+
+    if(isWeekend && !hasData){
+      card.innerHTML=`<span class="dc-holiday">휴일</span>`;
+    } else if(!hasData){
+      card.innerHTML=`<span class="dc-empty">기록없음</span>`;
+    } else {
+      const wh=Math.floor(mins/60),wm=Math.floor(mins%60);
+      card.innerHTML=`
+        <span class="dc-duration">${wh}h ${wm}m</span>
+        <div class="dc-times">
+          <span>🟢 <span class="dc-in">${inStr}</span></span>
+          ${outStr?`<span>🔵 <span class="dc-out">${outStr}</span></span>`:'<span style="color:#ccc">퇴근전</span>'}
+        </div>`;
+    }
+    card.onclick=()=>{ selectedDay=dk; renderWeekGrid(); renderTimeline(); };
+    col.appendChild(card);
+    grid.appendChild(col);
+  }
+}
+
+function renderTimeline(){
+  const dk = selectedDay || getDateKey();
+  const evs = persons[currentPerson].events.filter(e=>e.dateKey===dk);
+  const p = persons[currentPerson];
+  const tlTitle = document.getElementById('tlTitle');
+  const tlMeta = document.getElementById('tlMeta');
+  const tlTrack = document.getElementById('tlTrack');
+  const tlHours = document.getElementById('tlHours');
+
+  // Date label
+  const dObj = new Date(dk+'T00:00:00');
+  const days2=['일','월','화','수','목','금','토'];
+  tlTitle.textContent = `📍 ${dObj.getMonth()+1}월 ${dObj.getDate()}일 (${days2[dObj.getDay()]}) 타임라인`;
+
+  // Hour labels
+  const hourRange = WORK_HOURS[1]-WORK_HOURS[0];
+  tlHours.innerHTML='';
+  for(let h=WORK_HOURS[0];h<=WORK_HOURS[1];h++){
+    const lbl=document.createElement('div');
+    lbl.className='tl-hour-label'; lbl.textContent=pad(h);
+    lbl.style.width=(100/hourRange)+'%';
+    tlHours.appendChild(lbl);
+  }
+
+  // Remove old segments (keep now-line)
+  Array.from(tlTrack.querySelectorAll('.tl-segment')).forEach(s=>s.remove());
+
+  // Build segments from pairs
+  const {inStr,outStr}=getDayInOut(currentPerson,dk);
+  const mins=getDayMinutes(currentPerson,dk);
+  const wh=Math.floor(mins/60),wm=Math.floor(mins%60);
+
+  tlMeta.innerHTML=`
+    <div class="tl-meta-item">출근 <span class="tl-in">${inStr||'—'}</span></div>
+    <div class="tl-meta-item">퇴근 <span class="tl-out">${(p.working&&dk===getDateKey())?'근무중':(outStr||'—')}</span></div>
+    <div class="tl-meta-item">총 근로 <span class="tl-total">${wh}h ${wm}m</span></div>
+  `;
+
+  // Draw segments
+  let lastIn=null;
+  evs.forEach(e=>{
+    if(e.type==='in') lastIn=e.time;
+    else if(e.type==='out'&&lastIn){
+      drawSegment(tlTrack, lastIn, e.time, 'work', hourRange);
+      lastIn=null;
+    }
+  });
+  if(lastIn && p.working && dk===getDateKey()){
+    drawSegment(tlTrack, lastIn, new Date(), 'work', hourRange);
+  }
+
+  // Now line
+  if(dk===getDateKey()){
+    const nowLine=document.getElementById('tlNowLine');
+    nowLine.style.display='block';
+    updateNowLine();
+  } else {
+    document.getElementById('tlNowLine').style.display='none';
+  }
+}
+
+function timeToFrac(d, hourRange){
+  // fraction 0..1 within WORK_HOURS range
+  const mins=(d.getHours()-WORK_HOURS[0])*60+d.getMinutes()+(d.getSeconds()/60);
+  return Math.max(0,Math.min(1, mins/(hourRange*60)));
+}
+
+function drawSegment(track, start, end, type, hourRange){
+  const s=start instanceof Date?start:new Date(start);
+  const e=end instanceof Date?end:new Date(end);
+  const l=timeToFrac(s,hourRange)*100;
+  const r=timeToFrac(e,hourRange)*100;
+  const w=r-l;
+  if(w<=0) return;
+  const seg=document.createElement('div');
+  seg.className='tl-segment tl-seg-work';
+  seg.style.left=l+'%'; seg.style.width=w+'%';
+  const wMin=Math.floor((e-s)/60000);
+  const wH=Math.floor(wMin/60),wM=wMin%60;
+  seg.textContent=`출근 ${wH}h ${wM}m`;
+  track.appendChild(seg);
+}
+
+function updateNowLine(){
+  const nl=document.getElementById('tlNowLine');
+  if(!nl||nl.style.display==='none') return;
+  const now=new Date();
+  const hourRange=WORK_HOURS[1]-WORK_HOURS[0];
+  const pct=timeToFrac(now,hourRange)*100;
+  nl.style.left=pct+'%';
+}
+
+// Live updates every second
+setInterval(()=>{ render(); }, 1000);
+
+// ====================================================
+// PERSON SELECT
+// ====================================================
+function selectPerson(p){
+  currentPerson=p;
+  document.getElementById('tabCeo').className='sidebar-person'+(p==='ceo'?' active':'');
+  document.getElementById('tabSlave').className='sidebar-person'+(p==='slave'?' active':'');
+  render();
+}
+
+// ====================================================
+// CHECK IN / OUT
+// ====================================================
+async function checkIn(){
+  const p=persons[currentPerson];
+  if(p.working) return;
+  p.working=true;
+  p.sessionStart=Date.now();
+  const now=new Date();
+  const dk=getDateKey(now);
+  p.events.push({type:'in',time:now,timeStr:getTimeStr(now),dateKey:dk});
+  if(!selectedDay) selectedDay=dk;
+  addLogRow('출근',getTimeStr(now),currentPerson);
+  showToast(`🐷 ${p.name} 출근 완료! ${getTimeStr(now)}`);
+  render();
+  await dbAddAttendance(currentPerson,'in',getTimeStr(now),dk,now.toISOString());
+}
+
+async function checkOut(){
+  const p=persons[currentPerson];
+  if(!p.working) return;
+  p.working=false;
+  const now=new Date();
+  const dk=getDateKey(now);
+  p.events.push({type:'out',time:now,timeStr:getTimeStr(now),dateKey:dk});
+  p.sessionStart=null;
+  addLogRow('퇴근',getTimeStr(now),currentPerson);
+  showToast(`🌙 ${p.name} 퇴근 완료! ${getTimeStr(now)}`);
+  render();
+  await dbAddAttendance(currentPerson,'out',getTimeStr(now),dk,now.toISOString());
+}
+
+function addLogRow(type, time, person){
+  const tbody=document.getElementById('logTbody');
+  const empty=tbody.querySelector('td[colspan]');
+  if(empty) tbody.innerHTML='';
+  const tr=document.createElement('tr');
+  const p=persons[person];
+  tr.innerHTML=`
+    <td><span class="log-tag ${type==='출근'?'in':'out'}">${type==='출근'?'🟢':'🔵'} ${type}</span></td>
+    <td>${time}</td>
+    <td><span class="log-who-tag ${p.tag}">${p.emoji} ${p.name}</span></td>
+  `;
+  tbody.appendChild(tr);
+  tbody.scrollTop=tbody.scrollHeight;
+}
+
+// ====================================================
+// WEEK NAV
+// ====================================================
+function changeWeek(dir){
+  weekOffset+=dir;
+  render();
+}
+function goToday(){
+  weekOffset=0;
+  selectedDay=getDateKey();
+  render();
+}
+
+// ====================================================
+// TOAST
+// ====================================================
+function showToast(msg){
+  const t=document.createElement('div');
+  t.style.cssText=`
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    background:var(--pink);color:white;padding:12px 24px;border-radius:50px;
+    font-family:'Jua',sans-serif;font-size:.9rem;z-index:9999;
+    box-shadow:0 6px 20px rgba(255,107,157,.5);white-space:nowrap;
+  `;
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+
+// ====================================================
+// APPROVAL (전자결재)
+// ====================================================
+const APV_STATUS = { pending:'⏳ 결재대기', approved:'✅ 승인', rejected:'❌ 반려' };
+const APV_STATUS_CLASS = { pending:'pending', approved:'approved', rejected:'rejected' };
+const DOC_TYPES = ['휴가신청서','지출결의서','업무보고서','기타'];
+const APPROVER = { name:'김한슬', emoji:'👑' };
+
+let approvalDocs = [];
+let apvTab = 'all';
+let currentApvId = null;
+let apvPendingAction = null; // 'approve' | 'reject'
+
+function apvRenderList(){
+  const list = document.getElementById('apvList');
+  let docs = approvalDocs.slice();
+  if(apvTab === 'pending')  docs = docs.filter(d => d.status === 'pending');
+  if(apvTab === 'approved') docs = docs.filter(d => d.status === 'approved');
+  if(apvTab === 'rejected') docs = docs.filter(d => d.status === 'rejected');
+  if(apvTab === 'mine')     docs = docs.filter(d => loggedInUser && d.author === loggedInUser.name);
+
+  if(!docs.length){
+    list.innerHTML = '<li class="approval-empty">📭 해당 문서가 없습니다</li>'; return;
+  }
+  list.innerHTML = docs.map(doc => `
+    <li class="approval-list-item" onclick="apvOpenDoc(${doc.id})">
+      <span class="apv-status-badge ${APV_STATUS_CLASS[doc.status]}">${APV_STATUS[doc.status]}</span>
+      <span class="apv-doc-type">${doc.docType}</span>
+      <span class="apv-list-title">${escHtmlApv(doc.title)}</span>
+      <span class="apv-list-author">${doc.authorEmoji} ${escHtmlApv(doc.author)}</span>
+      <span class="apv-list-meta">${doc.date}</span>
+    </li>`).join('');
+}
+
+function apvSetTab(tab){
+  apvTab = tab;
+  ['all','pending','approved','rejected','mine'].forEach(t => {
+    document.getElementById('apvTab'+t.charAt(0).toUpperCase()+t.slice(1))
+      .classList.toggle('active', t === tab);
+  });
+  apvRenderList();
+}
+
+function apvOpenDoc(id){
+  currentApvId = id;
+  apvPendingAction = null;
+  const doc = approvalDocs.find(d => d.id === id);
+  if(!doc) return;
+
+  // 헤더
+  document.getElementById('apvDetailDoctype').textContent = doc.docType;
+  document.getElementById('apvDetailTitle').textContent = doc.title;
+  document.getElementById('apvDetailAuthor').innerHTML = `${doc.authorEmoji} <strong>${doc.author}</strong>`;
+  document.getElementById('apvDetailDate').textContent = doc.date;
+  const sb2 = document.getElementById('apvDetailStatusBadge');
+  sb2.innerHTML = `<span class="apv-status-badge ${APV_STATUS_CLASS[doc.status]}">${APV_STATUS[doc.status]}</span>`;
+
+  // 결재선
+  document.getElementById('apvFlow').innerHTML = `
+    <div class="apv-flow-item">
+      <div class="apv-flow-role">기안자</div>
+      <div class="apv-flow-name">${doc.authorEmoji} ${escHtmlApv(doc.author)}</div>
+      <div class="apv-flow-status approved">✅ 기안</div>
+    </div>
+    <div class="apv-flow-arrow">→</div>
+    <div class="apv-flow-item">
+      <div class="apv-flow-role">승인자</div>
+      <div class="apv-flow-name">${APPROVER.emoji} ${APPROVER.name}</div>
+      <div class="apv-flow-status ${APV_STATUS_CLASS[doc.status]}">${APV_STATUS[doc.status]}</div>
+    </div>`;
+
+  // 본문
+  let bodyText = doc.body || '';
+  if(doc.docType === '휴가신청서' && doc.leaveStart){
+    bodyText = `📅 휴가 기간: ${doc.leaveStart} ~ ${doc.leaveEnd}
+🏷️ 휴가 종류: ${doc.leaveType}
+
+${doc.body}`;
+  }
+  document.getElementById('apvDetailBody').textContent = bodyText;
+
+  // 금액 테이블
+  const amtSection = document.getElementById('apvAmountSection');
+  const amtTable = document.getElementById('apvAmountTable');
+  if(doc.docType === '지출결의서' && doc.amounts && doc.amounts.length){
+    const total = doc.amounts.reduce((s,r) => s + (Number(r.amount)||0), 0);
+    amtTable.innerHTML = `
+      <thead><tr><th>항목</th><th>금액</th></tr></thead>
+      <tbody>
+        ${doc.amounts.map(r=>`<tr><td>${escHtmlApv(r.item)}</td><td>${Number(r.amount).toLocaleString()}원</td></tr>`).join('')}
+        <tr><td>합계</td><td>${total.toLocaleString()}원</td></tr>
+      </tbody>`;
+    amtSection.style.display = 'block';
+  } else {
+    amtSection.style.display = 'none';
+  }
+
+  // 결재 의견
+  const opEl = document.getElementById('apvOpinions');
+  opEl.innerHTML = (doc.opinions||[]).length
+    ? (doc.opinions.map(op=>`
+        <div class="apv-opinion-item">
+          <span class="apv-opinion-badge ${op.action}">${op.action==='approved'?'✅ 승인':'❌ 반려'}</span>
+          <div>
+            <div class="apv-opinion-text">${escHtmlApv(op.comment||'(의견 없음)')}</div>
+            <div class="apv-opinion-meta">${op.name} · ${op.date}</div>
+          </div>
+        </div>`).join(''))
+    : '';
+
+  // 결재 버튼: 승인자(김한슬)이고 pending일 때만
+  const actionArea = document.getElementById('apvActionArea');
+  const commentBox = document.getElementById('apvCommentBox');
+  commentBox.classList.remove('open');
+  apvPendingAction = null;
+
+  const isApprover = loggedInUser && loggedInUser.name === APPROVER.name;
+  if(isApprover && doc.status === 'pending'){
+    actionArea.innerHTML = `
+      <button class="apv-approve-btn" onclick="apvStartAction('approve')">✅ 승인</button>
+      <button class="apv-reject-btn"  onclick="apvStartAction('reject')">❌ 반려</button>`;
+  } else {
+    actionArea.innerHTML = '';
+  }
+
+  // 뷰 전환
+  document.getElementById('apvListView').classList.add('hidden');
+  document.getElementById('apvDetail').classList.add('active');
+  document.getElementById('apvWriteForm').classList.remove('active');
+  document.getElementById('apvDetail').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function apvStartAction(action){
+  apvPendingAction = action;
+  const box = document.getElementById('apvCommentBox');
+  box.classList.add('open');
+  const submit = document.getElementById('apvCommentSubmit');
+  if(action === 'approve'){
+    submit.textContent = '✅ 승인 확정';
+    submit.className = 'apv-comment-submit approve';
+    document.getElementById('apvCommentInput').placeholder = '승인 의견을 입력하세요 (선택)';
+  } else {
+    submit.textContent = '❌ 반려 확정';
+    submit.className = 'apv-comment-submit reject';
+    document.getElementById('apvCommentInput').placeholder = '반려 사유를 입력하세요 (선택)';
+  }
+  document.getElementById('apvCommentInput').focus();
+}
+
+async function apvDoAction(){
+  if(!apvPendingAction) return;
+  const doc = approvalDocs.find(d => d.id === currentApvId);
+  if(!doc) return;
+  const comment = document.getElementById('apvCommentInput').value.trim();
+  const now = new Date();
+  const p2 = n => String(n).padStart(2,'0');
+  const dateStr = `${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+
+  doc.status = apvPendingAction === 'approve' ? 'approved' : 'rejected';
+  doc.opinions = [...(doc.opinions||[]), {
+    action: doc.status, comment, name: loggedInUser.name, date: dateStr
+  }];
+  document.getElementById('apvCommentInput').value = '';
+  document.getElementById('apvCommentBox').classList.remove('open');
+
+  await dbUpdateApproval(doc.id, doc.status, doc.opinions);
+  apvRenderList();
+  apvOpenDoc(doc.id); // 새로고침
+  showToast(apvPendingAction === 'approve' ? '✅ 승인 완료!' : '❌ 반려 처리됐습니다');
+}
+
+function apvBack(){
+  currentApvId = null;
+  document.getElementById('apvListView').classList.remove('hidden');
+  document.getElementById('apvDetail').classList.remove('active');
+}
+
+function apvShowWrite(){
+  if(!loggedInUser){ showToast('로그인 후 이용하세요'); return; }
+  document.getElementById('apvDrafterPreview').textContent = `${loggedInUser.emoji} ${loggedInUser.name} (기안자)`;
+  document.getElementById('apvListView').classList.add('hidden');
+  document.getElementById('apvDetail').classList.remove('active');
+  document.getElementById('apvWriteForm').classList.add('active');
+  document.getElementById('apvWriteForm').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function apvCancelWrite(){
+  document.getElementById('apvListView').classList.remove('hidden');
+  document.getElementById('apvWriteForm').classList.remove('active');
+}
+
+function apvDocTypeChange(){
+  const type = document.getElementById('apvDocType').value;
+  document.getElementById('apvLeaveFields').style.display    = type === '휴가신청서' ? 'block' : 'none';
+  document.getElementById('apvExpenseFields').style.display  = type === '지출결의서' ? 'block' : 'none';
+}
+
+function apvAddAmountRow(){
+  const rows = document.getElementById('apvAmountRows');
+  const div = document.createElement('div');
+  div.className = 'apv-amount-row-input';
+  div.innerHTML = `
+    <input placeholder="항목" maxlength="30">
+    <input placeholder="금액 (원)" type="number" min="0">
+    <button class="apv-amount-del-btn" onclick="apvDelAmountRow(this)">✕</button>`;
+  rows.appendChild(div);
+}
+function apvDelAmountRow(btn){
+  const rows = document.getElementById('apvAmountRows');
+  if(rows.children.length > 1) btn.closest('.apv-amount-row-input').remove();
+}
+
+async function apvSubmit(){
+  const titleEl = document.getElementById('apvTitle');
+  const bodyEl  = document.getElementById('apvBody');
+  const title = titleEl.value.trim();
+  const body  = bodyEl.value.trim();
+  const docType = document.getElementById('apvDocType').value;
+  if(!title){ showToast('📝 제목을 입력해주세요!'); titleEl.focus(); return; }
+  if(!body)  { showToast('📝 기안 내용을 입력해주세요!'); bodyEl.focus(); return; }
+
+  const now = new Date();
+  const p2 = n => String(n).padStart(2,'0');
+  const dateStr = `${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+
+  // 금액 항목 수집
+  let amounts = [];
+  if(docType === '지출결의서'){
+    document.querySelectorAll('#apvAmountRows .apv-amount-row-input').forEach(row => {
+      const inputs = row.querySelectorAll('input');
+      const item = inputs[0].value.trim();
+      const amount = inputs[1].value;
+      if(item) amounts.push({ item, amount: Number(amount)||0 });
+    });
+  }
+
+  const doc = {
+    id: null, docType, title, author: loggedInUser.name, authorEmoji: loggedInUser.emoji,
+    date: dateStr, body, status: 'pending', amounts, opinions: [],
+    leaveStart: docType==='휴가신청서' ? document.getElementById('apvLeaveStart').value : null,
+    leaveEnd:   docType==='휴가신청서' ? document.getElementById('apvLeaveEnd').value : null,
+    leaveType:  docType==='휴가신청서' ? document.getElementById('apvLeaveType').value : null,
+  };
+  approvalDocs.unshift(doc);
+  apvRenderList();
+  apvCancelWrite();
+
+  // 폼 초기화
+  titleEl.value=''; bodyEl.value='';
+  document.getElementById('apvLeaveStart').value='';
+  document.getElementById('apvLeaveEnd').value='';
+  document.querySelectorAll('#apvAmountRows .apv-amount-row-input').forEach((r,i)=>{ if(i>0) r.remove(); else r.querySelectorAll('input').forEach(i=>i.value=''); });
+
+  showToast('📨 기안이 상신됐습니다!');
+  await dbAddApproval(doc);
+}
+
+function escHtmlApv(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ====================================================
+// BOARD
+// ====================================================
+const CAT_LABELS = { general:'💬 일반', notice:'📢 공지', food:'🍖 먹방', fun:'😂 유머' };
+const CAT_CLASS  = { general:'general', notice:'notice', food:'food', fun:'fun' };
+
+let boardPosts = [];
+let nextPostId = 4;
+let currentPostId = null;
+
+// ---- Rich editor ----
+function editorCmd(cmd, val){
+  const ed = document.getElementById('richEditor');
+  ed.focus();
+  document.execCommand(cmd, false, val || null);
+}
+
+function insertImagesAtCursor(files){
+  const ed = document.getElementById('richEditor');
+  ed.focus();
+  Array.from(files).forEach(file => {
+    if(file.size > 10*1024*1024){ showToast('📷 '+file.name+' — 10MB 초과'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.maxWidth = '100%';
+      img.alt = file.name;
+      const sel = window.getSelection();
+      if(sel && sel.rangeCount){
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(img);
+        // move cursor after image
+        const after = document.createTextNode('');
+        img.parentNode.insertBefore(after, img.nextSibling);
+        range.setStartAfter(after);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } else {
+        ed.appendChild(img);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  document.querySelector('.tb-img-file').value = '';
+}
+
+// toolbar state
+document.addEventListener('selectionchange', () => {
+  const cmds = {'굵게':'bold', '기울임':'italic', '밑줄':'underline'};
+  document.querySelectorAll('.tb-btn[title]').forEach(b => {
+    const cmd = cmds[b.title];
+    if(cmd) b.classList.toggle('active', document.queryCommandState(cmd));
+  });
+});
+
+// Paste — strip styles, allow images
+document.addEventListener('paste', e => {
+  const ed = document.getElementById('richEditor');
+  if(e.target !== ed && !ed.contains(e.target)) return;
+  // clipboard image
+  for(let item of e.clipboardData.items){
+    if(item.type.startsWith('image/')){
+      e.preventDefault();
+      insertImagesAtCursor([item.getAsFile()]);
+      return;
+    }
+  }
+  // plain text
+  e.preventDefault();
+  document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+});
+
+// ---- List render ----
+function boardRenderList(){
+  const list = document.getElementById('boardList');
+  if(!boardPosts.length){
+    list.innerHTML = '<li class="board-empty">🐷 아직 게시글이 없습니다</li>';
+    return;
+  }
+  const pinned = boardPosts.filter(p=>p.pinned).sort((a,b)=>b.id-a.id);
+  const normal = boardPosts.filter(p=>!p.pinned).sort((a,b)=>b.id-a.id);
+  const ordered = [...pinned, ...normal];
+  list.innerHTML = ordered.map(p => {
+    const hasImg = /<img/i.test(p.html||'');
+    const isNew  = p.id >= nextPostId - 2;
+    const numIdx = boardPosts.findIndex(x=>x.id===p.id);
+    return `
+    <li class="board-list-item${p.pinned?' pinned':''}" onclick="boardOpenPost(${p.id})">
+      ${p.pinned
+        ? '<span class="pin-badge">📌 공지</span>'
+        : `<span class="board-num">${boardPosts.length - numIdx}</span>`}
+      <span class="board-cat ${CAT_CLASS[p.cat]}">${CAT_LABELS[p.cat]}</span>
+      <span class="board-item-title">${escHtml(p.title)}${isNew?'<span class="board-new">NEW</span>':''}</span>
+      ${hasImg ? '<span class="board-img-badge">🖼️</span>' : ''}
+      <span class="board-item-author">${p.authorEmoji} ${escHtml(p.author)}</span>
+      <span class="board-item-meta">${p.date.slice(5)} · 💬 ${p.comments.length}</span>
+    </li>`;
+  }).join('');
+}
+
+// ---- Open post ----
+function boardOpenPost(id){
+  currentPostId = id;
+  const p = boardPosts.find(x=>x.id===id);
+  if(!p) return;
+  const cb = document.getElementById('detailCat');
+  cb.textContent = CAT_LABELS[p.cat];
+  cb.className = `post-cat-badge board-cat ${CAT_CLASS[p.cat]}`;
+  document.getElementById('detailPinBadge').style.display = p.pinned ? 'inline-block' : 'none';
+  const pinBtn = document.getElementById('pinToggleBtn');
+  pinBtn.textContent = p.pinned ? '📌 공지 해제' : '📌 공지 지정';
+  pinBtn.classList.toggle('pin-on', p.pinned);
+  document.getElementById('detailTitle').textContent = p.title;
+  document.getElementById('detailAuthor').textContent = `${p.authorEmoji} ${p.author}`;
+  document.getElementById('detailDate').textContent = p.date;
+  const bodyEl = document.getElementById('detailBody');
+  bodyEl.innerHTML = p.html || '';
+  bodyEl.querySelectorAll('img').forEach(img => {
+    img.style.cursor = 'pointer';
+    img.onclick = () => lbOpenSrc(img.src);
+  });
+  renderComments(p);
+  document.getElementById('boardListView').classList.add('hidden');
+  document.getElementById('boardDetail').classList.add('active');
+  document.getElementById('boardWriteForm').classList.remove('active');
+  document.getElementById('boardDetail').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- Pin toggle ----
+function togglePin(){
+  const p = boardPosts.find(x=>x.id===currentPostId);
+  if(!p) return;
+  p.pinned = !p.pinned;
+  const pinBtn = document.getElementById('pinToggleBtn');
+  pinBtn.textContent = p.pinned ? '📌 공지 해제' : '📌 공지 지정';
+  pinBtn.classList.toggle('pin-on', p.pinned);
+  document.getElementById('detailPinBadge').style.display = p.pinned ? 'inline-block' : 'none';
+  boardRenderList();
+  showToast(p.pinned ? '📌 공지로 지정했습니다!' : '공지가 해제됐습니다');
+}
+
+// ---- Comments ----
+function renderComments(p){
+  const count = p.comments.length;
+  document.getElementById('detailCommentCount').textContent = count;
+  const cl = document.getElementById('commentList');
+  if(!count){
+    cl.innerHTML = '<div style="color:#ccc;font-size:.85rem;padding:8px 0;">아직 댓글이 없어요 🐷</div>';
+    return;
+  }
+  cl.innerHTML = p.comments.map(c => `
+    <div class="comment-item">
+      <div class="comment-avatar">${c.emoji}</div>
+      <div class="comment-body">
+        <div class="comment-author">${escHtml(c.author)}</div>
+        <div class="comment-text">${escHtml(c.text)}</div>
+        <div class="comment-time">${c.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+async function addComment(){
+  const input = document.getElementById('commentInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const name = loggedInUser.name; const emoji = loggedInUser.emoji;
+  const now = new Date();
+  const p2 = n => String(n).padStart(2,'0');
+  const timeStr = `${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+  const p = boardPosts.find(x=>x.id===currentPostId);
+  if(!p) return;
+  const c = {author:name, emoji, text, time:timeStr};
+  p.comments.push(c);
+  input.value = '';
+  renderComments(p);
+  boardRenderList();
+  showToast('💬 댓글이 등록됐습니다!');
+  await dbAddComment(p.id, c);
+}
+
+function boardBack(){
+  document.getElementById('boardListView').classList.remove('hidden');
+  document.getElementById('boardDetail').classList.remove('active');
+  currentPostId = null;
+}
+
+function boardShowWrite(){
+  const ed = document.getElementById('richEditor');
+  ed.innerHTML = '';
+  document.getElementById('writeTitle').value = '';
+  document.getElementById('boardListView').classList.add('hidden');
+  document.getElementById('boardDetail').classList.remove('active');
+  document.getElementById('boardWriteForm').classList.add('active');
+  document.getElementById('boardWriteForm').scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(()=>ed.focus(), 300);
+}
+
+function boardCancelWrite(){
+  document.getElementById('boardListView').classList.remove('hidden');
+  document.getElementById('boardWriteForm').classList.remove('active');
+}
+
+async function submitPost(){
+  const titleEl = document.getElementById('writeTitle');
+  const ed      = document.getElementById('richEditor');
+  const title   = titleEl.value.trim();
+  const html    = ed.innerHTML.trim();
+  const textOnly = ed.innerText.trim();
+  if(!title){ showToast('📝 제목을 입력해주세요!'); titleEl.focus(); return; }
+  if(!textOnly && !/<img/i.test(html)){ showToast('📝 내용을 입력해주세요!'); ed.focus(); return; }
+  const author = loggedInUser.name; const authorEmoji = loggedInUser.emoji;
+  const cat = document.getElementById('writeCat').value;
+  const now = new Date();
+  const p2 = n => String(n).padStart(2,'0');
+  const dateStr = `${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+  const newPost = {id:nextPostId++, cat, pinned:false, title, author, authorEmoji, date:dateStr, html, comments:[]};
+  boardPosts.push(newPost);
+  titleEl.value = '';
+  ed.innerHTML = '';
+  boardRenderList();
+  boardCancelWrite();
+  showToast('🐷 게시글이 등록됐습니다!');
+  await dbAddPost(newPost);
+}
+
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ---- Lightbox ----
+function lbOpenSrc(src){
+  document.getElementById('lbImg').src = src;
+  document.getElementById('imgLightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function lbClose(){
+  document.getElementById('imgLightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if(document.getElementById('imgLightbox').classList.contains('open') && e.key==='Escape') lbClose();
+});
+
+// init board
+boardRenderList();
+
+// ====================================================
+// QUIT BUTTON
+// ====================================================
+let quitAttempts=0, isCaught=false;
+function runAway(e){
+  if(e) e.preventDefault();
+  if(isCaught) return;
+  quitAttempts++;
+  const zone=document.getElementById('quit');
+  const btn=document.getElementById('quitBtn');
+  const zW=zone.offsetWidth, zH=zone.offsetHeight;
+  const bW=btn.offsetWidth, bH=btn.offsetHeight;
+  btn.style.transform='none';
+  btn.style.left=(Math.random()*(zW-bW-20)+10)+'px';
+  btn.style.top=(Math.random()*(zH-bH-20)+10)+'px';
+  if(quitAttempts>=20){
+    btn.style.display='none'; isCaught=true;
+    const msg=document.getElementById('msgCaught'); msg.style.display='block';
+    setTimeout(()=>{
+      msg.style.display='none'; btn.style.display='block';
+      btn.style.left='50%'; btn.style.top='55%'; btn.style.transform='translate(-50%,-50%)';
+      quitAttempts=0; isCaught=false;
+    },3000);
+  }
+}
+window.addEventListener('load',()=>{
+  const btn=document.getElementById('quitBtn');
+  btn.style.left='50%'; btn.style.top='55%'; btn.style.transform='translate(-50%,-50%)';
+  selectedDay=getDateKey();
+  render();
+  calInit();
+});
+
+// ====================================================
+// HOTLINE
+// ====================================================
+const HOTLINE_CONTACTS = [
+  { name:'🐵 왕이', phone:'01063447165' }, // ← 이름/번호 교체하세요
+  { name:'🐰 농이', phone:'01054523050' }, // ← 이름/번호 교체하세요
+];
+
+window.addEventListener('load', () => {
+  HOTLINE_CONTACTS.forEach((c, i) => {
+    const el = document.getElementById('hotline'+(i+1)+'Name');
+    if(el) el.textContent = c.name;
+  });
+});
+
+function toggleHotline(){
+  const popup = document.getElementById('hotlinePopup');
+  popup.classList.toggle('open');
+}
+
+document.addEventListener('click', e => {
+  const popup = document.getElementById('hotlinePopup');
+  const btn   = document.getElementById('hotlineBtn');
+  if(popup && btn && !popup.contains(e.target) && e.target !== btn){
+    popup.classList.remove('open');
+  }
+});
+
+function hotlineSMS(idx){
+  const c = HOTLINE_CONTACTS[idx-1];
+  if(!c) return;
+  const sender = loggedInUser ? loggedInUser.name : '(알 수 없음)';
+  // 피신고자 = 로그인한 사람의 반대편
+  const otherUser = loggedInUser && loggedInUser.personKey === 'ceo' ? ACCOUNTS.slave : ACCOUNTS.ceo;
+  const otherName = otherUser ? otherUser.name : '상대방';
+  const reason = (document.getElementById('hotlineReason').value.trim()) || '(사유 없음)';
+  const msg = `[돼지꿀꿀회사] ${sender} 이(가) ${otherName} 을(를) 일렀습니다.
+사유 : ${reason}
+빨리빨리 혼내주기 바랍니다.`;
+  const encoded = encodeURIComponent(msg);
+  window.location.href = `sms:${c.phone}?body=${encoded}`;
+}
+</script>
+</body>
+</html>
